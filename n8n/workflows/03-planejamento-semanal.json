@@ -1,0 +1,91 @@
+{
+  "name": "Autopilot — Planejamento semanal (segunda 09:00)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * 1"
+            }
+          ]
+        }
+      },
+      "name": "Segunda 09:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "4408f874-bed7-5beb-9d2e-63db58094f02"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.AUTOPILOT_API_URL }}/api/triggers/plan",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.AUTOPILOT_API_TOKEN }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body ?? {}) }}"
+      },
+      "name": "Disparar planejamento",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ],
+      "id": "7bce0e47-a842-5d31-849b-df1d98ab2b42",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "content": "Agente 1 — Estrategista. Roda depois do relatório para usar os dados da semana.",
+        "height": 200,
+        "width": 420
+      },
+      "name": "Nota",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -260
+      ],
+      "id": "4260b406-4642-5d2b-a37e-33c4b29a1116"
+    }
+  ],
+  "connections": {
+    "Segunda 09:00": {
+      "main": [
+        [
+          {
+            "node": "Disparar planejamento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "timezone": "America/Sao_Paulo",
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

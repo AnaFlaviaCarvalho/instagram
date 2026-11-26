@@ -1,0 +1,73 @@
+# Sobe tudo: PostgreSQL, app (dashboard + API), worker (orquestrador) e n8n.
+#   cp .env.example .env   # preencha as credenciais
+#   docker compose up -d --build
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: autopilot
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
+      POSTGRES_DB: autopilot
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init-n8n.sql:/docker-entrypoint-initdb.d/10-n8n.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U autopilot"]
+      interval: 5s
+      retries: 10
+
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://autopilot:${POSTGRES_PASSWORD}@postgres:5432/autopilot
+      STORAGE_DIR: /app/storage
+    volumes:
+      - storage:/app/storage
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  worker:
+    build: .
+    restart: unless-stopped
+    command: ["node", "src/cli/index.js", "worker"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://autopilot:${POSTGRES_PASSWORD}@postgres:5432/autopilot
+      STORAGE_DIR: /app/storage
+    volumes:
+      - storage:/app/storage
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  n8n:
+    image: n8nio/n8n:1.88.0
+    restart: unless-stopped
+    environment:
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_HOST: postgres
+      DB_POSTGRESDB_DATABASE: n8n
+      DB_POSTGRESDB_USER: autopilot
+      DB_POSTGRESDB_PASSWORD: ${POSTGRES_PASSWORD}
+      GENERIC_TIMEZONE: America/Sao_Paulo
+      TZ: America/Sao_Paulo
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?defina N8N_ENCRYPTION_KEY no .env}
+      AUTOPILOT_API_URL: http://app:3000
+      AUTOPILOT_API_TOKEN: ${INTERNAL_API_TOKEN}
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
+    ports:
+      - "${N8N_PORT:-5678}:5678"
+    volumes:
+      - n8ndata:/home/node/.n8n
+      - ./n8n/workflows:/workflows:ro
+    depends_on:
+      postgres: { condition: service_healthy }
+
+volumes:
+  pgdata:
+  storage:
+  n8ndata:

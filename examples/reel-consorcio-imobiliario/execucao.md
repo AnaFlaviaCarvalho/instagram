@@ -1,13 +1,13 @@
-# Execução do exemplo — 26/11/2026, 15:41:24
+# Execução do exemplo — 26/11/2026, 15:48:42
 Provedor de LLM: mock · Modo: rascunho · B-roll: local · Voz: none
 
 ## 1. Pesquisa (Agente 2)
-- [60] Bastidores: um dia de consultora em Petrópolis (reel)
-- [80] Consórcio ou financiamento: qual combina com você? (carrossel)
 - [90] Como funciona o consórcio de imóvel em 30 segundos (reel)
+- [80] Consórcio ou financiamento: qual combina com você? (carrossel)
+- [60] Bastidores: um dia de consultora em Petrópolis (reel)
 
 ## 2. Planejamento: pauta escolhida para o exemplo
-Conteúdo 827dfa20-8370-4c69-8756-4f4fcc278577 criado como "planejado".
+Conteúdo 2847c8ea-69ef-456b-8bfd-c5ee12127ecc criado como "planejado".
 
 ## 3 a 6. Roteiro → Criação visual → Vídeo → Validação
 - script: ok

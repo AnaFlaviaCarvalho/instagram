@@ -1,0 +1,91 @@
+{
+  "name": "Autopilot — Seguidores (23:00)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 23 * * *"
+            }
+          ]
+        }
+      },
+      "name": "Todo dia 23:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "9f57d68a-1f88-573c-98c8-d8c9d7fbf105"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.AUTOPILOT_API_URL }}/api/triggers/account",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.AUTOPILOT_API_TOKEN }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body ?? {}) }}"
+      },
+      "name": "Registrar seguidores",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ],
+      "id": "e7e0bd1b-596a-5693-be0d-6c2480117dfd",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "content": "Registra seguidores e número de posts (dados da API) para o relatório.",
+        "height": 200,
+        "width": 420
+      },
+      "name": "Nota",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -260
+      ],
+      "id": "8c875863-5aa8-548f-b0ed-d6c5013ef0f3"
+    }
+  ],
+  "connections": {
+    "Todo dia 23:00": {
+      "main": [
+        [
+          {
+            "node": "Registrar seguidores",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "timezone": "America/Sao_Paulo",
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

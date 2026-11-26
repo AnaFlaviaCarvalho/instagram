@@ -24,7 +24,7 @@ test('legendas: estimativa, blocos e cores', () => {
   const chunks = chunkWords(words);
   assert.ok(chunks.every((c) => !/\b(o|de|com)$/.test(c.text)), 'bloco não termina em palavra de ligação');
   assert.equal(assColor('#C8102E'), '&H002E10C8');
-  assert.match(buildAss(words, { emphasis: ['objetivo'] }), /\\c&H002E10C8&?\}objetivo/);
+  assert.match(buildAss(words, { emphasis: ['objetivo'], accent: '#C8102E' }), /\\c&H002E10C8&?\}objetivo/);
 });
 
 test('linha do tempo: soma das durações e ajuste à narração', () => {

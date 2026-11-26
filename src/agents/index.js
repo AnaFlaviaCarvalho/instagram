@@ -72,7 +72,7 @@ export const prepublishReviewer = {
 export const engagementAgent = {
   name: 'relacionamento',
   run: ({ text, author, channel, postTheme }) => runAgentJSON({
-    agent: 'relacionamento', system: loadPrompt('07-relacionamento.md'), schema: S.engagementSchema, effort: 'low',
+    agent: 'relacionamento', system: loadPrompt('07-relacionamento.md'), schema: S.engagementSchema, effort: 'low', light: true,
     input: `Canal: ${channel}\nPost relacionado: ${postTheme ?? 'desconhecido'}\nAutor: @${author ?? 'desconhecido'}\nMensagem:\n"""${text}"""`,
   }),
 };

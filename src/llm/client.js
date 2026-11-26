@@ -35,7 +35,7 @@ export function estimateCostUsd(usage) {
  * @param {string} p.input  tarefa/contexto da chamada
  * @param {object} p.schema JSON Schema da resposta
  */
-export async function runAgentJSON({ agent, system, input, schema, contentId = null, maxTokens = 16000, effort }) {
+export async function runAgentJSON({ agent, system, input, schema, contentId = null, maxTokens = 16000, effort, light = false }) {
   await assertNotKilled();
   if (config.llm.provider === 'mock') {
     const fn = mocks.get(agent);
@@ -46,11 +46,13 @@ export async function runAgentJSON({ agent, system, input, schema, contentId = n
   }
   await assertBudget(0.05);
   const c = getClient();
+  const model = light && config.llm.lightModel ? config.llm.lightModel : config.llm.model;
+  // Fallback do lado do servidor em caso de recusa: suportado nos modelos Opus 5.x, Sonnet 5.5 e Fable.
+  const fallback = /^claude-(opus-5|sonnet-5-5|fable-5)/.test(model) ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' } : {};
   const resp = await c.beta.messages.create({
-    model: config.llm.model,
+    model,
     max_tokens: maxTokens,
-    betas: ['server-side-fallback-2026-07-01'],
-    fallbacks: 'default',
+    ...fallback,
     system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }],
     output_config: { effort: effort ?? config.llm.effort, format: { type: 'json_schema', schema } },
     messages: [{ role: 'user', content: input }],

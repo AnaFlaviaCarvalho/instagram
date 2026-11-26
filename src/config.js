@@ -43,6 +43,8 @@ export const config = {
     provider: env('LLM_PROVIDER', 'anthropic'), // anthropic | mock
     model: env('ANTHROPIC_MODEL', 'claude-opus-5-5'),
     effort: env('ANTHROPIC_EFFORT', 'medium'),
+    // Modelo opcional para tarefas simples (classificação de comentários). Vazio = mesmo modelo.
+    lightModel: env('ANTHROPIC_MODEL_LIGHT'),
     // preços por 1M tokens (USD) para controle de gastos
     inputPricePerM: num('LLM_INPUT_PRICE_PER_M', 4),
     outputPricePerM: num('LLM_OUTPUT_PRICE_PER_M', 20),

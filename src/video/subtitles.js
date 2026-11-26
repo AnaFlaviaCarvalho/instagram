@@ -44,7 +44,8 @@ export function chunkWords(words, maxWords = 4) {
   return chunks.map((c) => ({ text: c.map((w) => w.text).join(' '), start: c[0].start, end: c[c.length - 1].end }));
 }
 
-export function buildAss(words, { width = 1080, height = 1920, font = 'Montserrat ExtraBold', emphasis = [], accent = '#C8102E', marginV = 560 } = {}) {
+// Legenda em caixa preta semitransparente (legível sobre qualquer fundo); palavras de destaque em vermelho claro.
+export function buildAss(words, { width = 1080, height = 1920, font = 'Montserrat ExtraBold', emphasis = [], accent = '#FF4D61', marginV = 560 } = {}) {
   const emph = new Set(emphasis.map((e) => e.toLowerCase()));
   const header = `[Script Info]
 ScriptType: v4.00+
@@ -55,7 +56,7 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Legenda,${font},68,&H00FFFFFF,&H00FFFFFF,&H00111111,&H64000000,-1,0,0,0,100,100,0,0,1,6,2,2,90,90,${marginV},1
+Style: Legenda,${font},64,&H00FFFFFF,&H00FFFFFF,&H26111111,&H26111111,-1,0,0,0,100,100,0,0,3,16,0,2,90,90,${marginV},1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text

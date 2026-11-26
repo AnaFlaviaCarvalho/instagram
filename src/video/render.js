@@ -135,7 +135,7 @@ export async function renderReel({ script, visual = {}, editPlan = {}, clips = [
   // 2) Legendas
   const words = narration.words?.length ? narration.words : estimateWords(timeline);
   const assFile = path.join(outDir, 'legendas.ass');
-  fs.writeFileSync(assFile, buildAss(words, { emphasis: editPlan.emphasis_words ?? [], accent: brand.accent }));
+  fs.writeFileSync(assFile, buildAss(words, { emphasis: editPlan.emphasis_words ?? [] }));
 
   // 3) Trilha
   fs.mkdirSync(path.join(config.storageDir, 'cache'), { recursive: true });

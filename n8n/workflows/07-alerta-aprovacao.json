@@ -1,0 +1,152 @@
+{
+  "name": "Autopilot — Alerta de aprovações pendentes",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8-20 * * *"
+            }
+          ]
+        }
+      },
+      "name": "A cada hora (8h-20h)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "d2c7c72d-4cb9-5c4b-bea3-91852ee4bfa9"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.AUTOPILOT_API_URL }}/api/overview",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.AUTOPILOT_API_TOKEN }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "name": "Ler visão geral",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ],
+      "id": "de3d2bb9-0453-5e72-babb-35e0e7fd4015",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.pendingApprovals + $json.blockedJobs.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "Há algo pendente?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "id": "c57ba639-2cb3-5a8f-8d21-e2cd3bc5db40"
+    },
+    {
+      "parameters": {},
+      "name": "Notificar a titular (configure aqui)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        720,
+        0
+      ],
+      "id": "7ba98cc4-881f-52c6-8957-c82dd9ce4934"
+    },
+    {
+      "parameters": {
+        "content": "Troque o nó 'Notificar' por um envio de e-mail (Gmail/SMTP) ou Telegram para avisar a titular quando houver conteúdo aguardando aprovação ou etapa bloqueada.",
+        "height": 200,
+        "width": 420
+      },
+      "name": "Nota",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -260
+      ],
+      "id": "b5b0710f-3f67-5855-90a5-acb35c523615"
+    }
+  ],
+  "connections": {
+    "A cada hora (8h-20h)": {
+      "main": [
+        [
+          {
+            "node": "Ler visão geral",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler visão geral": {
+      "main": [
+        [
+          {
+            "node": "Há algo pendente?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Há algo pendente?": {
+      "main": [
+        [
+          {
+            "node": "Notificar a titular (configure aqui)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "timezone": "America/Sao_Paulo",
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

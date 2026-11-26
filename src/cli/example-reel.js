@@ -26,7 +26,7 @@ export async function runExampleReel(flags = {}) {
   say('\n## 1. Pesquisa (Agente 2)');
   await TRIGGERS.research({ sources: [] });
   await drain({ types: ['research'] });
-  const topics = await many(`SELECT title, recommended_format, priority FROM research_topics ORDER BY created_at DESC, priority DESC LIMIT 5`);
+  const topics = await many(`SELECT title, recommended_format, priority FROM research_topics ORDER BY research_date DESC, priority DESC LIMIT 5`);
   topics.forEach((t) => say(`- [${t.priority}] ${t.title} (${t.recommended_format})`));
 
   say('\n## 2. Planejamento: pauta escolhida para o exemplo');

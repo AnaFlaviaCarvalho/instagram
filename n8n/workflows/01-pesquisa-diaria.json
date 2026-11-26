@@ -1,0 +1,115 @@
+{
+  "name": "Autopilot — Pesquisa diária (07:00)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 7 * * *"
+            }
+          ]
+        }
+      },
+      "name": "Todo dia 07:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "7ad1d412-34bb-5955-814e-48bc6428dc30"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Fontes autorizadas para a Pesquisa. Adicione trechos coletados de sites oficiais\n// (ex.: nós RSS Feed Read antes deste nó) no formato {title, url, excerpt}.\nconst sources = $input.all().filter(i => i.json.link || i.json.url).slice(0, 20).map(i => ({ title: i.json.title, url: i.json.link ?? i.json.url, excerpt: (i.json.contentSnippet ?? i.json.excerpt ?? '').slice(0, 600) }));\nreturn [{ json: { body: { sources } } }];"
+      },
+      "name": "Montar fontes autorizadas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "id": "90b66802-0431-5a83-a942-221ce9199b83"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.AUTOPILOT_API_URL }}/api/triggers/research",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.AUTOPILOT_API_TOKEN }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body ?? {}) }}"
+      },
+      "name": "Disparar pesquisa",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        0
+      ],
+      "id": "3a89a155-ebbd-549a-b396-8cd95fcf9eb8",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "content": "Agente 2 — Pesquisa. Para usar fontes autorizadas, insira nós 'RSS Feed Read' entre o gatilho e 'Montar fontes autorizadas' (ex.: notícias do Banco Central e da ABAC).",
+        "height": 200,
+        "width": 420
+      },
+      "name": "Nota",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -260
+      ],
+      "id": "3acdfd72-5eef-5294-b05c-c4e8259eed2e"
+    }
+  ],
+  "connections": {
+    "Todo dia 07:00": {
+      "main": [
+        [
+          {
+            "node": "Montar fontes autorizadas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar fontes autorizadas": {
+      "main": [
+        [
+          {
+            "node": "Disparar pesquisa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "timezone": "America/Sao_Paulo",
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
