@@ -1,0 +1,140 @@
+{
+  "script": {
+    "cta": "Comente CASA ou me chame no WhatsApp para entender se o consórcio combina com o seu plano.",
+    "hook": {
+      "text": "Quer comprar seu imóvel com planejamento? Entenda o consórcio em 30 segundos.",
+      "duration_s": 3,
+      "on_screen_text": "Consórcio de imóvel em 30s"
+    },
+    "frames": [],
+    "scenes": [
+      {
+        "framing": "Plano médio (B-roll)",
+        "narration": "No consórcio, um grupo de pessoas se une com o mesmo objetivo. Todo mês, cada participante paga a sua parcela.",
+        "duration_s": 6,
+        "broll_query": "people planning meeting table",
+        "description": "Pessoas reunidas em volta de uma mesa, planejando",
+        "on_screen_text": "Um grupo, um objetivo"
+      },
+      {
+        "framing": "Close no detalhe (B-roll)",
+        "narration": "Todo mês acontecem contemplações, por sorteio ou por lance. Quem é contemplado recebe a carta de crédito.",
+        "duration_s": 6,
+        "broll_query": "house keys hand",
+        "description": "Mão recebendo chaves de uma casa",
+        "on_screen_text": "Sorteio ou lance"
+      },
+      {
+        "framing": "Plano aberto (B-roll)",
+        "narration": "Com a carta, você pode comprar casa, apartamento, terreno ou até construir.",
+        "duration_s": 5,
+        "broll_query": "modern house exterior",
+        "description": "Fachada de casa e prédio residencial",
+        "on_screen_text": "Casa, apê, terreno ou obra"
+      },
+      {
+        "framing": "Plano médio (B-roll)",
+        "narration": "Não existe data garantida para ser contemplado. Por isso o consórcio combina com quem planeja com antecedência.",
+        "duration_s": 6,
+        "broll_query": "woman planning notebook",
+        "description": "Mulher anotando metas em um caderno",
+        "on_screen_text": "Planejamento, não pressa"
+      },
+      {
+        "framing": "Detalhe (B-roll)",
+        "narration": "No lugar dos juros do financiamento, existe a taxa de administração, diluída nas parcelas.",
+        "duration_s": 5,
+        "broll_query": "calculator desk documents",
+        "description": "Calculadora e papéis sobre a mesa",
+        "on_screen_text": "Taxa de administração"
+      },
+      {
+        "framing": "Close (gravação da titular ou cartão final)",
+        "narration": "Quer saber se o consórcio combina com o seu plano? Comente CASA ou me chame no WhatsApp.",
+        "duration_s": 5,
+        "broll_query": "happy family new home",
+        "description": "Consultora sorrindo para a câmera ou cartão final com a marca",
+        "on_screen_text": "Comente CASA"
+      }
+    ],
+    "slides": [],
+    "caption": "Consórcio de imóvel em 30 segundos 🏡\n\nNo consórcio, um grupo de pessoas se une com o mesmo objetivo e cada participante paga a sua parcela todo mês.\n\nAs contemplações acontecem por sorteio ou por lance. Quem é contemplado recebe a carta de crédito e pode comprar casa, apartamento, terreno ou construir.\n\nImportante: não existe data garantida para a contemplação. Por isso, o consórcio é uma ferramenta de planejamento para quem pensa com antecedência. No lugar dos juros, existe a taxa de administração, diluída nas parcelas.\n\nQuer entender se ele combina com o seu plano? Comente CASA ou me chame no WhatsApp. 💬",
+    "hashtags": [
+      "consorcio",
+      "consorcioimobiliario",
+      "petropolis",
+      "petropolisrj",
+      "regiaoserrana",
+      "imoveis",
+      "planejamentofinanceiro",
+      "casapropria",
+      "ademicon"
+    ],
+    "keywords": [
+      "consórcio imobiliário",
+      "como funciona consórcio",
+      "comprar imóvel Petrópolis",
+      "planejamento patrimonial"
+    ]
+  },
+  "visual": {
+    "cover": {
+      "title": "Consórcio de imóvel",
+      "subtitle": "Entenda em 30 segundos"
+    },
+    "notes": "Se a titular quiser aparecer, gravar a cena final em plano médio, luz natural, fundo neutro, olhando para a câmera.",
+    "palette": [
+      "#7A0019",
+      "#C8102E",
+      "#FFFFFF",
+      "#111111"
+    ],
+    "broll_queries": [
+      "people planning meeting table",
+      "house keys hand",
+      "modern house exterior",
+      "woman planning notebook",
+      "calculator desk documents",
+      "happy family new home"
+    ],
+    "image_prompts": [],
+    "on_screen_style": "Faixa bordô na parte inferior com texto branco em negrito; legendas brancas com contorno preto no terço inferior."
+  },
+  "edit_plan": {
+    "music_mood": "inspirador",
+    "transitions": [
+      "fade",
+      "dissolve",
+      "fade",
+      "slideup",
+      "fade",
+      "dissolve"
+    ],
+    "music_volume": 0.12,
+    "emphasis_words": [
+      "sorteio",
+      "lance",
+      "planejamento",
+      "CASA"
+    ]
+  },
+  "validation": {
+    "errors": [],
+    "review": {
+      "ready": true,
+      "issues": [],
+      "final_caption": "Consórcio de imóvel em 30 segundos 🏡\n\nNo consórcio, um grupo de pessoas se une com o mesmo objetivo e cada participante paga a sua parcela todo mês.\n\nAs contemplações acontecem por sorteio ou por lance. Quem é contemplado recebe a carta de crédito e pode comprar casa, apartamento, terreno ou construir.\n\nImportante: não existe data garantida para a contemplação. Por isso, o consórcio é uma ferramenta de planejamento para quem pensa com antecedência. No lugar dos juros, existe a taxa de administração, diluída nas parcelas.\n\nQuer entender se ele combina com o seu plano? Comente CASA ou me chame no WhatsApp. 💬\n\n#consorcio #consorcioimobiliario #petropolis #petropolisrj #regiaoserrana #imoveis #planejamentofinanceiro #casapropria #ademicon",
+      "needs_human_approval": true
+    },
+    "checked_at": "2026-11-26T18:42:01.259Z",
+    "compliance": {
+      "flags": [
+        "condicoes",
+        "comparacao_financeira"
+      ],
+      "blocked": false,
+      "violations": [],
+      "requiresHumanApproval": true
+    }
+  }
+}
