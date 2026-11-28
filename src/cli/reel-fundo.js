@@ -1,0 +1,173 @@
+#!/usr/bin/env node
+// Gera Reels de "texto sobre fundo real" sem depender do banco nem da fila:
+//   busca vídeos no Pexels/Pixabay → baixa → descarta os que têm texto queimado →
+//   escolhe um fundo → gera título e legenda inéditos → renderiza → exporta.
+//
+// Uso:
+//   node src/cli/reel-fundo.js [--quantidade=1|5|10|20] [--modelo=A|B] [--tema=carros|motos|estradas|cidades|imoveis|paisagens]
+//                              [--busca="casa moderna"] [--provedor=pexels|pixabay] [--duracao=10] [--arquivo=meu-video.mp4]
+//   --arquivo: modo demonstração com um vídeo local (sem chave de API).
+import fs from 'node:fs';
+import path from 'node:path';
+import { config } from '../config.js';
+import { probe } from '../video/ffmpeg.js';
+import { renderTextReel, snapshot } from '../video/overlay.js';
+import { searchAll, filterCandidates, LICENSES } from '../broll/providers.js';
+import { detectBurnedText, hasTesseract } from '../broll/textcheck.js';
+import { VideoLibrary, downloadFile, sha256 } from '../broll/library.js';
+import { THEMES, queriesFor } from '../broll/queries.js';
+import { buildCaption, choosePack, TitleHistory, HASHTAGS, loadCommercialData } from '../reels/content.js';
+import { analyzeCompliance, validateCaption } from '../core/compliance.js';
+
+const ROOT = config.root;
+const OUT = path.resolve(ROOT, process.env.REELS_OUTPUT_DIR ?? 'output/reels');
+const VIDEOS = path.resolve(ROOT, process.env.VIDEOS_DIR ?? 'assets/videos');
+const SIGNATURE = process.env.REEL_SIGNATURE ?? 'Ana Guingo | Consultora Ademicon Petrópolis';
+const log = (m) => console.log(m);
+
+function parseFlags(argv) {
+  return Object.fromEntries(argv.filter((a) => a.startsWith('--')).map((a) => { const [k, ...v] = a.slice(2).split('='); return [k, v.length ? v.join('=') : true]; }));
+}
+
+const shuffle = (a) => a.map((x) => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map((p) => p[1]);
+
+// Procura, baixa e aprova um fundo limpo para o tema. Reaproveita vídeos já aprovados no banco local.
+export async function findCleanBackground({ lib, theme, search, providers, usedInBatch, maxDownloads = 6 }) {
+  const keywords = search ? [search] : (THEMES[theme] ?? []);
+  const reuse = lib.approved({ keywords }).filter((i) => !usedInBatch.has(lib.key(i)) && (!theme || i.theme === theme || search));
+  const fresh = reuse.find((i) => (i.usos ?? 0) === 0);
+  if (fresh) return fresh;
+
+  const pexelsKey = process.env.PEXELS_API_KEY; const pixabayKey = process.env.PIXABAY_API_KEY;
+  if (!pexelsKey && !pixabayKey) {
+    if (reuse.length) return reuse[0];
+    throw new Error('Nenhuma chave configurada. Coloque PEXELS_API_KEY e/ou PIXABAY_API_KEY no .env, ou use --arquivo=video.mp4 (modo demonstração).');
+  }
+  const ocr = await hasTesseract();
+  if (!ocr) log('  Aviso: Tesseract não instalado, a checagem de texto por OCR será pulada (confira a prévia). Veja o README.');
+
+  let downloads = 0;
+  for (const q of shuffle(queriesFor(search ?? theme))) {
+    log(`  Buscando "${q}"...`);
+    const all = await searchAll(q, { pexelsKey, pixabayKey, providers, log });
+    const cands = shuffle(filterCandidates(all, { exclude: lib.rejectedKeys() })).filter((c) => !lib.get(c) || lib.get(c).status !== 'aprovado' || !usedInBatch.has(lib.key(c)));
+    log(`    ${all.length} resultados, ${cands.length} sem indício de texto nos metadados`);
+    for (const c of cands) {
+      const known = lib.get(c);
+      if (known?.status === 'aprovado' && !usedInBatch.has(lib.key(c))) return known;
+      if (downloads >= maxDownloads) break;
+      const file = `${c.provider}-${c.providerId}.mp4`;
+      const dest = path.join(lib.dir, file);
+      log(`    Baixando ${c.provider} #${c.providerId} (${c.width}×${c.height}, ${c.duration}s, ${c.author})`);
+      try { await downloadFile(c.url, dest); } catch (e) { log(`    ${e.message}`); continue; }
+      downloads++;
+      const info = await probe(dest);
+      const hash = sha256(dest);
+      const dup = lib.items.find((i) => i.hash === hash && lib.key(i) !== lib.key(c));
+      const check = await detectBurnedText(dest, info.duration);
+      const entry = {
+        provider: c.provider, providerId: c.providerId, page: c.page, url: c.url, author: c.author, authorUrl: c.authorUrl,
+        license: c.license, downloadedAt: new Date().toISOString(), width: info.video?.width, height: info.video?.height,
+        duration: Number(info.duration.toFixed(2)), keywords: c.keywords, query: q, theme, hash, file,
+        textCheck: check,
+      };
+      if (dup || check.hasText) {
+        lib.upsert({ ...entry, status: 'rejeitado', motivo: dup ? `duplicado de ${lib.key(dup)}` : `texto no vídeo: ${check.words.join(', ')}` });
+        fs.rmSync(dest, { force: true });
+        log(`    Descartado: ${dup ? 'duplicado' : `texto detectado (${check.words.slice(0, 6).join(', ')})`}`);
+        continue;
+      }
+      log(`    Aprovado${check.checked ? ' (OCR sem texto)' : ' (OCR indisponível)'}`);
+      return lib.upsert({ ...entry, status: 'aprovado' });
+    }
+  }
+  if (reuse.length) return reuse[0];
+  throw new Error(`Não encontrei vídeo limpo para "${search ?? theme}". Tente outro tema ou --busca.`);
+}
+
+async function localBackground(lib, file) {
+  const src = path.resolve(file);
+  if (!fs.existsSync(src)) throw new Error(`Arquivo não encontrado: ${src}`);
+  const hash = sha256(src);
+  const name = `local-${hash.slice(0, 12)}${path.extname(src) || '.mp4'}`;
+  const dest = path.join(lib.dir, name);
+  if (!fs.existsSync(dest)) fs.copyFileSync(src, dest);
+  const info = await probe(dest);
+  return lib.upsert({ width: info.video?.width, height: info.video?.height, duration: Number(info.duration.toFixed(2)), provider: 'local', providerId: hash.slice(0, 12), page: '', url: src, author: 'arquivo local', license: LICENSES.local,
+    downloadedAt: new Date().toISOString(), hash, file: name, status: 'aprovado', keywords: path.basename(src), theme: null });
+}
+
+function pickMusic() {
+  const dir = path.join(ROOT, 'assets', 'music');
+  if (!fs.existsSync(dir)) return null;
+  const files = fs.readdirSync(dir).filter((f) => /\.(mp3|m4a|aac|wav)$/i.test(f));
+  return files.length ? path.join(dir, files[Math.floor(Math.random() * files.length)]) : null;
+}
+
+export async function generateReel({ lib, history, flags, usedInBatch, index }) {
+  const commercial = loadCommercialData(ROOT);
+  const theme = flags.tema && THEMES[flags.tema] ? flags.tema : null;
+  const pack = choosePack({ history, theme, commercial });
+  const bgTheme = flags.busca ? null : (theme ?? pack.theme);
+  log(`\n[${index}] "${pack.title}" — fundo: ${flags.busca ?? bgTheme}`);
+
+  const providers = flags.provedor ? [flags.provedor] : ['pexels', 'pixabay'];
+  const bg = flags.arquivo ? await localBackground(lib, flags.arquivo)
+    : await findCleanBackground({ lib, theme: bgTheme, search: flags.busca ?? null, providers, usedInBatch });
+  usedInBatch.add(lib.key(bg));
+
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\..+/, '').replace('T', '-');
+  const id = `${stamp}-${String(index).padStart(2, '0')}`;
+  const dir = path.join(OUT, id); fs.mkdirSync(dir, { recursive: true });
+  const model = String(flags.modelo ?? (index % 2 ? 'A' : 'B')).toUpperCase() === 'B' ? 'B' : 'A';
+  const duration = Number(flags.duracao ?? 10);
+
+  const fonts = { title: config.media.fontFile, body: config.media.fontFile, signature: config.media.fontFileRegular };
+  const r = await renderTextReel({ clip: lib.pathOf(bg), title: pack.title, blocks: pack.blocks, model, duration, out: path.join(dir, 'video.mp4'),
+    music: pickMusic(), style: { signature: SIGNATURE }, fonts });
+  await snapshot(r.out, Math.min(duration - 0.5, duration * 0.8).toFixed(2), path.join(dir, 'previa.jpg'));
+
+  const caption = buildCaption({ signature: '' });
+  const hashtags = HASHTAGS;
+  const legenda = `${caption}\n\n${hashtags.map((h) => `#${h}`).join(' ')}\n`;
+  const compliance = analyzeCompliance({ caption, script: { hook: { on_screen_text: `${pack.title} ${pack.blocks.join(' ')}` } } });
+  const captionErrors = validateCaption(legenda);
+  if (compliance.blocked) throw new Error(`Conteúdo bloqueado pela conformidade: ${compliance.violations.join('; ')}`);
+
+  fs.writeFileSync(path.join(dir, 'legenda.txt'), legenda);
+  const metadata = {
+    id, titulo: pack.title, blocos: pack.blocks, modelo: model, legenda: caption, hashtags,
+    fonte_video: { provedor: bg.provider, id: bg.providerId, pagina: bg.page, autor: bg.author, autor_url: bg.authorUrl ?? '',
+      licenca: bg.license, arquivo: bg.file, hash: bg.hash, resolucao: `${bg.width}x${bg.height}`, trecho_inicio_s: Number(r.startAt.toFixed(2)),
+      checagem_texto: bg.textCheck ?? { checked: false } },
+    licenca: bg.license,
+    video: { arquivo: 'video.mp4', resolucao: `${r.info.video.width}x${r.info.video.height}`, codec: r.info.video.codec, fps: 30,
+      duracao_s: Number(r.info.duration.toFixed(2)), audio: r.info.audio ? r.info.audio.codec : 'sem áudio' },
+    conformidade: { sinalizacoes: compliance.flags, exige_revisao_humana: compliance.requiresHumanApproval, erros_legenda: captionErrors },
+    identidade: SIGNATURE,
+    criado_em: new Date().toISOString(),
+  };
+  fs.writeFileSync(path.join(dir, 'metadata.json'), JSON.stringify(metadata, null, 2));
+  lib.markUsed(lib.get(bg), id);
+  history.add(pack.title, id);
+  log(`    Pronto: ${dir}`);
+  return { dir, metadata };
+}
+
+export async function runBatch(flags = {}) {
+  const n = Number(flags.quantidade ?? 1);
+  if (![1, 5, 10, 20].includes(n)) throw new Error('Use --quantidade=1, 5, 10 ou 20');
+  const lib = new VideoLibrary(VIDEOS);
+  const history = new TitleHistory(path.join(ROOT, 'output', 'metadata', 'historico-titulos.json'));
+  const usedInBatch = new Set(); const done = []; const failed = [];
+  for (let i = 1; i <= n; i++) {
+    try { done.push(await generateReel({ lib, history, flags, usedInBatch, index: i })); } catch (e) { failed.push(e.message); log(`    Erro: ${e.message}`); }
+  }
+  log(`\n${done.length} de ${n} Reels gerados em ${OUT}${failed.length ? ` · ${failed.length} falharam` : ''}`);
+  return { done, failed };
+}
+
+if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith('reel-fundo.js')) {
+  runBatch(parseFlags(process.argv.slice(2))).then((r) => { if (!r.done.length) process.exitCode = 1; })
+    .catch((e) => { console.error('Erro:', e.message); process.exitCode = 1; });
+}

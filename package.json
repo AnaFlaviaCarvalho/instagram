@@ -13,7 +13,8 @@
     "worker": "node src/cli/index.js worker",
     "cli": "node src/cli/index.js",
     "test": "node --test --test-concurrency=1 'tests/*.test.js'",
-    "example:reel": "node src/cli/index.js example-reel"
+    "example:reel": "node src/cli/index.js example-reel",
+    "reel:fundo": "node src/cli/reel-fundo.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",

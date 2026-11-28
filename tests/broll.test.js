@@ -1,0 +1,109 @@
+// Testes sem rede e sem banco: provedores, filtros, OCR, layout e legenda.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { pickBestFile, textHintsIn, pexelsSlugWords, searchPexels, searchPixabay, filterCandidates } from '../src/broll/providers.js';
+import { parseTesseractTsv } from '../src/broll/textcheck.js';
+import { toEnglish, queriesFor } from '../src/broll/queries.js';
+import { layoutText, scheduleText, textWidth, W, H, DEFAULT_STYLE } from '../src/video/overlay.js';
+import { PACKS, buildCaption, choosePack } from '../src/reels/content.js';
+import { analyzeCompliance } from '../src/core/compliance.js';
+
+const fakeFetch = (body) => async () => ({ ok: true, json: async () => body });
+
+test('escolhe arquivo perto de 1080 sem pegar 4K nem SD', () => {
+  const f = pickBestFile([
+    { url: 'a', width: 3840, height: 2160 }, { url: 'b', width: 1920, height: 1080 },
+    { url: 'c', width: 640, height: 360 }, { url: 'd', width: 1080, height: 1920 },
+  ]);
+  assert.equal(f.url, 'd');
+  assert.equal(pickBestFile([{ url: 'a', width: 3840, height: 2160 }, { url: 'b', width: 1920, height: 1080 }]).url, 'b');
+});
+
+test('metadados com indício de texto são descartados', () => {
+  assert.deepEqual(textHintsIn('car, road, night'), []);
+  assert.ok(textHintsIn('neon sign city night').includes('neon sign'));
+  assert.ok(textHintsIn('Subscribe button animation').includes('subscribe'));
+  assert.equal(pexelsSlugWords('https://www.pexels.com/video/a-car-driving-at-night-12345/'), 'a car driving at night');
+});
+
+test('Pexels e Pixabay normalizam resultados', async () => {
+  const px = await searchPexels('car', { key: 'k', fetchImpl: fakeFetch({ videos: [
+    { id: 1, url: 'https://www.pexels.com/video/car-on-road-1/', duration: 12, user: { name: 'Ana' }, video_files: [{ link: 'x', file_type: 'video/mp4', width: 1080, height: 1920 }] },
+    { id: 2, url: 'https://www.pexels.com/video/text-animation-2/', duration: 12, user: { name: 'B' }, video_files: [{ link: 'y', file_type: 'video/mp4', width: 1080, height: 1920 }] },
+  ] }) });
+  assert.equal(px.length, 2);
+  assert.equal(filterCandidates(px).length, 1);
+  const pb = await searchPixabay('car', { key: 'k', fetchImpl: fakeFetch({ hits: [
+    { id: 9, pageURL: 'p', user: 'u', user_id: 3, tags: 'car, road', duration: 4, videos: { medium: { url: 'm', width: 1280, height: 720 } } },
+  ] }) });
+  assert.equal(pb[0].provider, 'pixabay');
+  assert.equal(filterCandidates(pb).length, 0, 'menos de 6 s é descartado');
+});
+
+test('OCR: só palavras legíveis contam', () => {
+  const head = 'level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext';
+  const row = (h, conf, t) => `5\t1\t1\t1\t1\t1\t0\t0\t100\t${h}\t${conf}\t${t}`;
+  const words = parseTesseractTsv([head, row(40, 95, 'SUBSCRIBE'), row(40, 30, 'ruido'), row(40, 90, '~~'), row(5, 96, 'tiny')].join('\n'));
+  assert.deepEqual(words.map((w) => w.text), ['SUBSCRIBE']);
+});
+
+test('termos em português viram inglês', () => {
+  assert.equal(toEnglish('casa moderna'), 'house modern');
+  assert.equal(toEnglish('moto na estrada'), 'motorcycle road');
+  assert.ok(queriesFor('imóveis').includes('modern house exterior'));
+});
+
+test('layout: todos os títulos cabem na área segura sem sobreposição', () => {
+  const s = { ...DEFAULT_STYLE, signature: 'Ana Guingo | Consultora Ademicon Petrópolis' };
+  for (const p of PACKS) {
+    const lay = layoutText(p, s);
+    for (const g of lay.groups) {
+      const lines = [...g.titleLines, ...g.blockLines.flat()];
+      for (const l of lines) {
+        assert.ok(textWidth(l.text, l.size) <= W - 2 * s.marginX, `largura: ${l.text}`);
+        assert.ok(l.y >= s.safeTop && l.y + l.size * s.lineHeight <= H - s.safeBottom, `altura: ${l.text}`);
+      }
+      for (let i = 1; i < lines.length; i++) assert.ok(lines[i].y >= lines[i - 1].y + lines[i - 1].size, 'sem sobreposição');
+    }
+  }
+});
+
+test('texto longo reduz a fonte e, no limite, vira mais cenas', () => {
+  const long = { title: 'Um título bem comprido para testar a quebra automática de linhas', blocks: Array.from({ length: 9 }, (_, i) => `Bloco número ${i + 1} com várias palavras para ocupar espaço`) };
+  const lay = layoutText(long, DEFAULT_STYLE);
+  assert.ok(lay.groups.length > 1);
+  const items = scheduleText(lay, { model: 'B', duration: 12 });
+  assert.ok(items.every((i) => i.start < i.end && i.end <= 12));
+});
+
+test('modelo B: blocos entram em sequência, título desde o início', () => {
+  const lay = layoutText(PACKS[3], DEFAULT_STYLE);
+  const items = scheduleText(lay, { model: 'B', duration: 10 });
+  assert.ok(items.filter((i) => i.kind === 'title').every((i) => i.start === 0));
+  const starts = [...new Set(items.filter((i) => i.kind === 'block').map((i) => i.start))];
+  assert.equal(starts.length, PACKS[3].blocks.length);
+  assert.ok(starts.every((s, i) => i === 0 || s > starts[i - 1]));
+});
+
+test('legenda: CTA, ressalvas, sem valores e sem promessas proibidas', () => {
+  for (let k = 0; k < 30; k++) {
+    let seed = k; const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+    const c = buildCaption({ signature: '', rnd });
+    assert.match(c, /COMENTE EU QUERO/);
+    assert.match(c, /taxa de administração/);
+    assert.match(c, /não (existe|há) garantia de contemplação/);
+    assert.doesNotMatch(c, /R\$\s?\d/);
+    assert.equal(analyzeCompliance({ caption: c }).blocked, false);
+  }
+  for (const p of PACKS) {
+    assert.ok(p.title.length <= 75);
+    assert.equal(analyzeCompliance({ caption: `${p.title} ${p.blocks.join(' ')}` }).blocked, false, p.title);
+  }
+});
+
+test('títulos recentes não se repetem e valores só com dados aprovados', () => {
+  const used = [];
+  const history = { recent: () => new Set(used.slice(-10)) };
+  for (let i = 0; i < 10; i++) { const p = choosePack({ history }); assert.ok(!used.slice(-10).includes(p.title)); used.push(p.title); }
+  assert.ok(!used.some((t) => /R\$/.test(t)));
+});

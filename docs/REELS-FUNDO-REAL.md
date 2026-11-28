@@ -1,0 +1,54 @@
+# Reels "texto sobre fundo real"
+
+Gera Reels verticais de 6 a 15 s com vídeo real de banco gratuito (carros, motos, estradas, cidades, imóveis, paisagens), texto branco centralizado em blocos com contorno e sombra, legenda completa com CTA **EU QUERO** e metadados. Não precisa de banco de dados nem do orquestrador.
+
+## Como funciona
+
+1. **Busca** nas APIs oficiais do Pexels e do Pixabay (em inglês; termos em português são traduzidos).
+2. **Filtro por metadados:** descarta clipes cujo título/tags indicam texto, logotipo, letreiro, tela, animação ou motion graphics, e clipes com menos de 6 s ou abaixo de 720p.
+3. **Download** do arquivo oferecido pelo próprio provedor (menor lado próximo de 1080, sem baixar 4K).
+4. **Checagem de texto queimado por OCR:** 5 quadros ao longo do clipe passam pelo Tesseract. Duas ou mais palavras legíveis → o vídeo é descartado e marcado como `rejeitado` no catálogo (não é baixado de novo).
+5. **Catálogo local** em `assets/videos/catalogo.json`: provedor, ID, URL original, página, autor, licença, data do download, resolução, duração, palavras-chave, hash SHA-256, resultado do OCR e quantas vezes foi usado. Duplicados (mesmo hash) são descartados; fundos menos usados têm prioridade.
+6. **Título e legenda** inéditos (o histórico em `output/metadata/historico-titulos.json` evita repetir os 10 últimos), com ressalvas obrigatórias e checagem de conformidade.
+7. **Renderização** em 1080×1920, H.264, 30 fps, AAC quando houver áudio: recorte sem deformar, trecho de 6–15 s, zoom progressivo de 7%, fundo escurecido, texto dentro da área segura do Instagram.
+
+Saída em `output/reels/<data-hora>/`: `video.mp4`, `legenda.txt`, `metadata.json` e `previa.jpg`.
+
+## Comandos
+
+```bash
+npm run reel:fundo                                  # 1 Reel, tema conforme o título
+npm run reel:fundo -- --quantidade=5                # lote de 1, 5, 10 ou 20
+npm run reel:fundo -- --modelo=B --tema=carros      # A = texto estático, B = blocos em sequência
+npm run reel:fundo -- --busca="casa moderna"        # busca livre (PT ou EN)
+npm run reel:fundo -- --provedor=pixabay --duracao=12
+npm run reel:fundo -- --arquivo=meu-video.mp4       # modo demonstração, sem chave
+```
+
+Temas: `carros`, `motos`, `estradas`, `cidades`, `imoveis`, `paisagens` (termos em [src/broll/queries.js](../src/broll/queries.js)).
+
+## Instalação extra
+
+- **Tesseract (OCR)** — recomendado, é o que garante fundo sem texto.
+  - macOS: `brew install tesseract`
+  - Windows: instalador em https://github.com/UB-Mannheim/tesseract/wiki (marque "Add to PATH")
+  - Linux: `sudo apt install tesseract-ocr`
+  Sem Tesseract o sistema avisa, filtra só pelos metadados e você confere a `previa.jpg`.
+- **Chaves gratuitas** no `.env`: `PEXELS_API_KEY` (https://www.pexels.com/api/) e/ou `PIXABAY_API_KEY` (https://pixabay.com/api/docs/).
+
+## Personalizar
+
+| O quê | Onde |
+|---|---|
+| Títulos, blocos de texto e tema de fundo de cada título | `PACKS` em [src/reels/content.js](../src/reels/content.js) |
+| Frases da legenda, ressalvas, CTA, hashtags | mesmo arquivo |
+| Valores em reais (só aprovados pela administradora) | [config/dados-comerciais.json](../config/dados-comerciais.json) |
+| Fonte, tamanhos, cores, contorno, sombra, margens, escurecimento, zoom, intervalo do modelo B | `DEFAULT_STYLE` em [src/video/overlay.js](../src/video/overlay.js); fonte padrão via `FONT_FILE` no `.env` |
+| Assinatura no vídeo | `REEL_SIGNATURE` no `.env` |
+| Trilha | coloque arquivos com licença em `assets/music/` (um é sorteado por Reel) |
+
+Se o texto não couber, a fonte diminui até o mínimo (`minSize`); se ainda assim não couber, os blocos são divididos em cenas. Nada fica fora da área segura nem sobreposto.
+
+## Licenças
+
+Pexels e Pixabay permitem uso comercial sem atribuição obrigatória; mesmo assim, autor e página de origem ficam no `metadata.json`. O sistema não baixa de Instagram, TikTok ou YouTube e não remove marcas-d'água: vídeo com texto ou marca é descartado.
