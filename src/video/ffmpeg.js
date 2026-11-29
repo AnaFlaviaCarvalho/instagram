@@ -1,4 +1,18 @@
 import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+
+// Binários do FFmpeg. FFMPEG_PATH/FFPROBE_PATH no .env têm prioridade. No macOS, o
+// ffmpeg padrão do Homebrew (9.x) vem sem libfreetype, ou seja, sem o filtro drawtext;
+// por isso, se existir o pacote ffmpeg-full (brew install ffmpeg-full), ele é preferido.
+const FULL_DIRS = ['/opt/homebrew/opt/ffmpeg-full/bin', '/usr/local/opt/ffmpeg-full/bin'];
+function resolveBin(name, envVar) {
+  if (process.env[envVar]) return process.env[envVar];
+  for (const d of FULL_DIRS) { const p = path.join(d, name); if (fs.existsSync(p)) return p; }
+  return name;
+}
+export const FFMPEG_BIN = resolveBin('ffmpeg', 'FFMPEG_PATH');
+export const FFPROBE_BIN = resolveBin('ffprobe', 'FFPROBE_PATH');
 
 export function run(cmd, args, { timeoutMs = 10 * 60 * 1000 } = {}) {
   return new Promise((resolve, reject) => {
@@ -11,15 +25,18 @@ export function run(cmd, args, { timeoutMs = 10 * 60 * 1000 } = {}) {
     p.on('close', (code) => {
       clearTimeout(t);
       if (code === 0) resolve({ out, err });
-      else reject(new Error(`${cmd} falhou (código ${code}): ${err.split('\n').slice(-15).join('\n')}`));
+      else {
+        const hint = /No such filter: 'drawtext'/.test(err) ? '\nDica: este FFmpeg não tem o filtro drawtext. No Mac: brew install ffmpeg-full (o sistema usa automaticamente) ou defina FFMPEG_PATH no .env.' : '';
+        reject(new Error(`${cmd} falhou (código ${code}): ${err.split('\n').slice(-15).join('\n')}${hint}`));
+      }
     });
   });
 }
 
-export const ffmpeg = (args, opts) => run('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...args], opts);
+export const ffmpeg = (args, opts) => run(FFMPEG_BIN, ['-hide_banner', '-loglevel', 'error', '-y', ...args], opts);
 
 export async function probe(file) {
-  const { out } = await run('ffprobe', ['-v', 'error', '-print_format', 'json', '-show_format', '-show_streams', file]);
+  const { out } = await run(FFPROBE_BIN, ['-v', 'error', '-print_format', 'json', '-show_format', '-show_streams', file]);
   const j = JSON.parse(out);
   const v = j.streams.find((s) => s.codec_type === 'video');
   const a = j.streams.find((s) => s.codec_type === 'audio');

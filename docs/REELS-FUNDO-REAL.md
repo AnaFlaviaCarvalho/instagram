@@ -29,6 +29,8 @@ Temas: `carros`, `motos`, `estradas`, `cidades`, `imoveis`, `paisagens` (termos 
 
 ## Instalação extra
 
+- **FFmpeg com drawtext** — no Mac, o `ffmpeg` padrão do Homebrew vem sem o filtro de texto. Instale `brew install ffmpeg-full`; o sistema encontra sozinho. Em outros casos, aponte `FFMPEG_PATH` no `.env`.
+
 - **Tesseract (OCR)** — recomendado, é o que garante fundo sem texto.
   - macOS: `brew install tesseract`
   - Windows: instalador em https://github.com/UB-Mannheim/tesseract/wiki (marque "Add to PATH")
