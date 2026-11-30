@@ -120,6 +120,8 @@ test('carros e motos: veículo nas palavras-chave e sem vista aérea', async () 
   assert.ok(!matchesTheme('carros', 'car, rearview mirror, driver'));
   assert.ok(!matchesTheme('carros', 'sushi, conveyor, restaurant, car'));
   assert.ok(matchesTheme('carros', 'porsche, car, vintage'));
+  assert.ok(!matchesTheme('carros', 'cookies, aniseed rolls, christmas'));
+  assert.ok(matchesTheme('carros', 'rolls royce, car, luxury'));
   assert.ok(!matchesTheme('motos', 'valley, green, hills, motorcycle'));
   assert.ok(matchesTheme('motos', 'motocross, dirt, jump'));
 });

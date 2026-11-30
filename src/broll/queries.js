@@ -17,7 +17,7 @@ export const THEMES = {
 const LANDSCAPE = 'aerial|drone|timelapse|time lapse|traffic|landscape|scenery|nature|desert|bridge|valley|field|grass|sky|clouds|beach|sea|ocean|forest|food|sushi|meat|ski|cable car|rain|raindrops|protest|demonstration|flag|flags|bicycle|cycling|museum|truck|village';
 export const THEME_RULES = {
   carros: {
-    must: /\b(luxury|supercar|supercars|sports ?car|sports ?cars|sportscar|convertible|roadster|lamborghini|ferrari|porsche|mercedes|benz|bmw|audi|rolls|royce|bentley|maserati|mclaren|aston|jaguar|cabriolet)\b/i,
+    must: /\b(luxury|supercar|supercars|sports ?car|sports ?cars|sportscar|convertible|roadster|lamborghini|ferrari|porsche|mercedes|benz|bmw|audi|rolls royce|rolls-royce|bentley|maserati|mclaren|aston martin|jaguar|cabriolet)\b/i,
     avoid: new RegExp(`\\b(${LANDSCAPE})\\b`, 'i'),
   },
   motos: {
