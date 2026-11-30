@@ -35,7 +35,7 @@ function parseFlags(argv) {
 const shuffle = (a) => a.map((x) => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map((p) => p[1]);
 
 // Procura, baixa e aprova um fundo limpo para o tema. Reaproveita vídeos já aprovados no banco local.
-export async function findCleanBackground({ lib, theme, search, providers, usedInBatch, maxDownloads = 6 }) {
+export async function findCleanBackground({ lib, theme, search, providers, usedInBatch, maxDownloads = 6, pages = [1] }) {
   const keywords = search ? [search] : (THEMES[theme] ?? []);
   const reuse = lib.approved({ keywords }).filter((i) => !usedInBatch.has(lib.key(i)) && (!theme || i.theme === theme || search));
   const fresh = reuse.find((i) => (i.usos ?? 0) === 0);
@@ -50,9 +50,10 @@ export async function findCleanBackground({ lib, theme, search, providers, usedI
   if (!ocr) log('  Aviso: Tesseract não instalado, a checagem de texto por OCR será pulada (confira a prévia). Veja o README.');
 
   let downloads = 0;
-  for (const q of shuffle(queriesFor(search ?? theme))) {
-    log(`  Buscando "${q}"...`);
-    const all = await searchAll(q, { pexelsKey, pixabayKey, providers, log });
+  const plan = shuffle(queriesFor(search ?? theme)).flatMap((q) => pages.map((page) => ({ q, page })));
+  for (const { q, page } of plan) {
+    log(`  Buscando "${q}"${page > 1 ? ` (página ${page})` : ''}...`);
+    const all = await searchAll(q, { pexelsKey, pixabayKey, providers, page, log });
     const cands = shuffle(filterCandidates(all, { exclude: lib.rejectedKeys() })).filter((c) => !lib.get(c) || lib.get(c).status !== 'aprovado' || !usedInBatch.has(lib.key(c)))
       .filter((c) => search || matchesTheme(theme, c.keywords));
     log(`    ${all.length} resultados, ${cands.length} sem indício de texto e com o tema em destaque`);

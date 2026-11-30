@@ -66,3 +66,11 @@ bash scripts/agendar-mac.sh remover                         # desliga o agendame
 ```
 
 No iPhone: app Arquivos → iCloud Drive → Reels Instagram → toque no vídeo → Compartilhar → Salvar Vídeo. A legenda está no `.txt` com o mesmo nome. O Mac precisa estar ligado (o macOS roda o atraso quando acorda).
+
+## Acervo de fundos
+
+```bash
+npm run acervo -- --total=100     # baixa e confere até ter 100 fundos aprovados de carros de luxo e motos
+```
+
+Os fundos ficam em `assets/videos/` (no Mac, não no Drive), com o catálogo em `assets/videos/catalogo.json`. Cada Reel usa primeiro um fundo do acervo que ainda não foi usado, então nenhum se repete até o acervo acabar. Para carros e motos, o veículo precisa estar nas palavras-chave do clipe e vistas aéreas são descartadas.

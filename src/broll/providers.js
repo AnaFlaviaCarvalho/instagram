@@ -44,11 +44,12 @@ export function pickBestFile(files) {
   return [...mp4].sort((a, b) => score(a) - score(b))[0];
 }
 
-export async function searchPexels(query, { key, perPage = 15, orientation = 'portrait', fetchImpl = fetch } = {}) {
+export async function searchPexels(query, { key, perPage = 15, page = 1, orientation = 'portrait', fetchImpl = fetch } = {}) {
   if (!key) throw new Error('Configure PEXELS_API_KEY no .env (chave gratuita em https://www.pexels.com/api/)');
   const u = new URL('https://api.pexels.com/videos/search');
   u.searchParams.set('query', query);
   u.searchParams.set('per_page', String(perPage));
+  u.searchParams.set('page', String(page));
   if (orientation) u.searchParams.set('orientation', orientation);
   u.searchParams.set('size', 'medium'); // ao menos Full HD
   const res = await fetchImpl(u, { headers: { Authorization: key } });
@@ -65,15 +66,17 @@ export async function searchPexels(query, { key, perPage = 15, orientation = 'po
   }).filter(Boolean);
 }
 
-export async function searchPixabay(query, { key, perPage = 20, fetchImpl = fetch } = {}) {
+export async function searchPixabay(query, { key, perPage = 20, page = 1, fetchImpl = fetch } = {}) {
   if (!key) throw new Error('Configure PIXABAY_API_KEY no .env (chave gratuita em https://pixabay.com/api/docs/)');
   const u = new URL('https://pixabay.com/api/videos/');
   u.searchParams.set('key', key);
   u.searchParams.set('q', query);
   u.searchParams.set('per_page', String(Math.max(3, perPage)));
+  u.searchParams.set('page', String(page));
   u.searchParams.set('safesearch', 'true');
   u.searchParams.set('video_type', 'film'); // filmagem real, não animação
   const res = await fetchImpl(u);
+  if (res.status === 400 && page > 1) return []; // passou da última página
   if (!res.ok) throw new Error(`Pixabay respondeu ${res.status}${res.status === 400 ? ' (chave inválida?)' : ''}`);
   const body = await res.json();
   return (body.hits ?? []).map((h) => {
@@ -93,12 +96,12 @@ export function filterCandidates(list, { minDuration = 6, exclude = new Set() } 
     && c.textHints.length === 0 && !exclude.has(`${c.provider}:${c.providerId}`));
 }
 
-export async function searchAll(query, { pexelsKey, pixabayKey, providers = ['pexels', 'pixabay'], fetchImpl = fetch, log = () => {} } = {}) {
+export async function searchAll(query, { pexelsKey, pixabayKey, providers = ['pexels', 'pixabay'], page = 1, fetchImpl = fetch, log = () => {} } = {}) {
   const out = [];
   for (const p of providers) {
     try {
-      if (p === 'pexels' && pexelsKey) out.push(...await searchPexels(query, { key: pexelsKey, fetchImpl }));
-      else if (p === 'pixabay' && pixabayKey) out.push(...await searchPixabay(query, { key: pixabayKey, fetchImpl }));
+      if (p === 'pexels' && pexelsKey) out.push(...await searchPexels(query, { key: pexelsKey, page, fetchImpl }));
+      else if (p === 'pixabay' && pixabayKey) out.push(...await searchPixabay(query, { key: pixabayKey, page, fetchImpl }));
     } catch (e) { log(`  ${p}: ${e.message}`); }
   }
   return out;

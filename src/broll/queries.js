@@ -2,8 +2,8 @@
 // traduzidos para inglês (os bancos respondem melhor em inglês).
 
 export const THEMES = {
-  carros: ['sports car driving', 'luxury car driving road', 'car driving close up', 'supercar road', 'car driving highway'],
-  motos: ['motorcycle rider road', 'motorbike riding', 'biker motorcycle', 'motorcycle close up'],
+  carros: ['luxury car', 'luxury car driving', 'supercar', 'sports car driving', 'lamborghini', 'ferrari', 'porsche', 'mercedes car', 'bmw car', 'audi car', 'rolls royce', 'luxury car interior', 'convertible car driving'],
+  motos: ['motorcycle rider road', 'motorbike riding', 'sport motorcycle', 'superbike', 'harley davidson', 'biker motorcycle', 'motorcycle close up', 'motorcycle sunset'],
   estradas: ['mountain road', 'road aerial', 'highway aerial', 'empty road sunset'],
   cidades: ['city aerial', 'city skyline night', 'city traffic night', 'downtown aerial'],
   imoveis: ['modern house exterior', 'luxury apartment', 'luxury house pool', 'apartment building exterior', 'house aerial'],
@@ -13,7 +13,7 @@ export const THEMES = {
 // Para carros e motos, o veículo precisa estar nas palavras-chave do clipe e
 // vistas aéreas (veículos minúsculos) são evitadas.
 export const THEME_RULES = {
-  carros: { must: /\b(car|cars|supercar|sportscar|automobile|vehicle)\b/i, avoid: /\b(aerial|drone|timelapse|time lapse|traffic)\b/i },
+  carros: { must: /\b(car|cars|supercar|sportscar|automobile|vehicle|lamborghini|ferrari|porsche|mercedes|bmw|audi|rolls|bentley|maserati|mclaren)\b/i, avoid: /\b(aerial|drone|timelapse|time lapse|traffic)\b/i },
   motos: { must: /\b(motorcycle|motorcycles|motorbike|motorbikes|biker|bikers|moto)\b/i, avoid: /\b(aerial|drone|timelapse|time lapse|traffic)\b/i },
 };
 export function matchesTheme(theme, keywords) {
