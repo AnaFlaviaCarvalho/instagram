@@ -42,7 +42,7 @@ export async function findCleanBackground({ lib, theme, search, providers, usedI
   if (fresh) return fresh;
 
   const pexelsKey = process.env.PEXELS_API_KEY; const pixabayKey = process.env.PIXABAY_API_KEY;
-  if (!pexelsKey && !pixabayKey) {
+  if (!pexelsKey && !pixabayKey && !providers.includes('mixkit')) {
     if (reuse.length) return reuse[0];
     throw new Error('Nenhuma chave configurada. Coloque PEXELS_API_KEY e/ou PIXABAY_API_KEY no .env, ou use --arquivo=video.mp4 (modo demonstração).');
   }
@@ -68,6 +68,13 @@ export async function findCleanBackground({ lib, theme, search, providers, usedI
       try { await downloadFile(c.url, dest); } catch (e) { log(`    ${e.message}`); continue; }
       downloads++;
       const info = await probe(dest);
+      const short = Math.min(info.video?.width ?? 0, info.video?.height ?? 0);
+      if (short < 720 || info.duration < 6) {
+        lib.upsert({ provider: c.provider, providerId: c.providerId, page: c.page, status: 'rejeitado', motivo: `resolução ${short}p ou duração ${info.duration.toFixed(1)}s insuficiente` });
+        fs.rmSync(dest, { force: true });
+        log(`    Descartado: resolução ou duração insuficiente (${short}p, ${info.duration.toFixed(1)}s)`);
+        continue;
+      }
       const hash = sha256(dest);
       const dup = lib.items.find((i) => i.hash === hash && lib.key(i) !== lib.key(c));
       const check = await detectBurnedText(dest, info.duration);
@@ -124,7 +131,7 @@ export async function generateReel({ lib, history, flags, usedInBatch, index }) 
   const bgTheme = flags.busca ? null : (theme ?? pack.theme);
   log(`\n[${index}] "${pack.title}" — fundo: ${flags.busca ?? bgTheme}`);
 
-  const providers = flags.provedor ? [flags.provedor] : ['pexels', 'pixabay'];
+  const providers = flags.provedor ? String(flags.provedor).split(',') : ['pexels', 'pixabay', 'mixkit'];
   const bg = flags.arquivo ? await localBackground(lib, flags.arquivo)
     : await findCleanBackground({ lib, theme: bgTheme, search: flags.busca ?? null, providers, usedInBatch });
   usedInBatch.add(lib.key(bg));
@@ -137,7 +144,7 @@ export async function generateReel({ lib, history, flags, usedInBatch, index }) 
 
   const fonts = { title: config.media.fontFile, body: config.media.fontFile, signature: config.media.fontFileRegular };
   const r = await renderTextReel({ clip: lib.pathOf(bg), title: pack.title, blocks: pack.blocks, model, duration, out: path.join(dir, 'video.mp4'),
-    music: pickMusic(), style: script ? { signature: '', uppercaseTitle: false, titleSize: 74, blockSize: 58, blockGap: 30, titleGap: 50 } : { signature: SIGNATURE }, fonts });
+    music: pickMusic(), style: script ? { signature: '', uppercaseTitle: false, titleSize: 74, blockSize: 58, blockGap: 30, titleGap: 50, darken: 0.12, zoom: 0.03 } : { signature: SIGNATURE }, fonts });
   await snapshot(r.out, Math.min(duration - 0.5, duration * 0.8).toFixed(2), path.join(dir, 'previa.jpg'));
 
   const caption = script ? script.caption : buildCaption({ signature: '' });

@@ -74,3 +74,5 @@ npm run acervo -- --total=100     # baixa e confere até ter 100 fundos aprovado
 ```
 
 Os fundos ficam em `assets/videos/` (no Mac, não no Drive), com o catálogo em `assets/videos/catalogo.json`. Cada Reel usa primeiro um fundo do acervo que ainda não foi usado, então nenhum se repete até o acervo acabar. Para carros e motos, o veículo precisa estar entre as 3 primeiras palavras-chave do clipe (para carros, uma marca ou termo de luxo/esportivo), e paisagens, vistas aéreas e drone são descartadas. Fundos reprovados na conferência visual vão para `config/fundos-bloqueados.json`: cada execução do acervo apaga esses e qualquer fundo fora das regras, e nunca os baixa de novo. `npm run acervo -- --so-limpar` faz só a limpeza.
+
+Fontes: Pixabay (API, chave no .env), Mixkit (sem chave; só vídeos com a Mixkit Free License, os de licença restrita são ignorados) e Pexels (opcional). Use `--provedor=pixabay,mixkit` para escolher. A prioridade é a visão do motorista/piloto (volante, painel, guidão), como nos modelos da Ana, ou o carro/moto de luxo em close. No roteiro fixo o fundo é escurecido só 12% e o zoom é de 3%, para o veículo ficar em evidência.

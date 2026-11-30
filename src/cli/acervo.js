@@ -17,7 +17,7 @@ import { findCleanBackground } from './reel-fundo.js';
 const flags = Object.fromEntries(process.argv.slice(2).filter((a) => a.startsWith('--')).map((a) => { const [k, ...v] = a.slice(2).split('='); return [k, v.join('=') || true]; }));
 const total = Number(flags.total ?? 100);
 const themes = String(flags.temas ?? 'carros,motos').split(',');
-const providers = flags.provedor ? [flags.provedor] : ['pexels', 'pixabay'];
+const providers = flags.provedor ? String(flags.provedor).split(',') : ['pexels', 'pixabay', 'mixkit'];
 const lib = new VideoLibrary(path.resolve(config.root, process.env.VIDEOS_DIR ?? 'assets/videos'));
 
 const inThemes = () => lib.approved().filter((i) => themes.includes(i.theme) && matchesTheme(i.theme, i.keywords));

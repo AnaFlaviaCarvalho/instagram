@@ -5,6 +5,7 @@
 export const LICENSES = {
   pexels: 'Pexels License (https://www.pexels.com/license/) — uso comercial permitido, sem atribuição obrigatória',
   pixabay: 'Pixabay Content License (https://pixabay.com/service/license-summary/) — uso comercial permitido',
+  mixkit: 'Mixkit Stock Video Free License (https://mixkit.co/license/#videoFree) — uso comercial permitido, sem atribuição obrigatória',
   local: 'Arquivo local fornecido pela titular (modo demonstração)',
 };
 
@@ -90,18 +91,67 @@ export async function searchPixabay(query, { key, perPage = 20, page = 1, fetchI
   }).filter(Boolean);
 }
 
+// Mixkit não tem API: lê a página pública de busca/categoria e só aceita vídeos
+// marcados com a licença gratuita ("Free License"); os de licença restrita ficam de fora.
+// O arquivo baixado é o mesmo MP4 que o botão de download do site entrega.
+const MIXKIT = 'https://mixkit.co';
+export function parseMixkitList(html) {
+  const out = new Map();
+  // Links das páginas dos vídeos: /free-stock-video/<slug>-<id>/
+  for (const m of String(html).matchAll(/href="(?:https:\/\/mixkit\.co)?\/free-stock-video\/([a-z0-9-]+?)-(\d{2,7})\/"/g)) {
+    if (!out.has(m[2])) out.set(m[2], { id: m[2], slug: m[1] });
+  }
+  return [...out.values()];
+}
+export function parseMixkitItem(html, id) {
+  const h = String(html);
+  const restricted = /restricted license/i.test(h) && !/free license/i.test(h.replace(/restricted license/gi, ''));
+  const urls = [...h.matchAll(/https:\/\/assets\.mixkit\.co\/[^"'\s]+?\.mp4/g)].map((m) => m[0]);
+  const best = (re) => urls.find((u) => re.test(u));
+  const url = best(new RegExp(`/${id}-1080\\.mp4$`)) ?? best(new RegExp(`/${id}-720\\.mp4$`)) ?? best(/-large\.mp4$/) ?? urls[0] ?? null;
+  const author = (h.match(/"author"\s*:\s*\{[^}]*"name"\s*:\s*"([^"]+)"/) ?? [])[1] ?? 'Mixkit';
+  const keywords = [...h.matchAll(/href="\/free-stock-video\/([a-z0-9-]+)\/"/g)].map((m) => m[1].replace(/-/g, ' ')).slice(0, 15).join(', ');
+  return { restricted, url, author, keywords };
+}
+export async function searchMixkit(query, { page = 1, fetchImpl = fetch, maxItems = 12 } = {}) {
+  const slug = String(query).toLowerCase().trim().replace(/[^a-z0-9]+/g, '-');
+  const listUrl = `${MIXKIT}/free-stock-video/${slug}/${page > 1 ? `?page=${page}` : ''}`;
+  const res = await fetchImpl(listUrl, { headers: { 'User-Agent': 'Mozilla/5.0 (reels-bot)' } });
+  if (res.status === 404) return [];
+  if (!res.ok) throw new Error(`Mixkit respondeu ${res.status}`);
+  const items = parseMixkitList(await res.text()).slice(0, maxItems);
+  const out = [];
+  for (const it of items) {
+    const pageUrl = `${MIXKIT}/free-stock-video/${it.slug}-${it.id}/`;
+    try {
+      const r = await fetchImpl(pageUrl, { headers: { 'User-Agent': 'Mozilla/5.0 (reels-bot)' } });
+      if (!r.ok) continue;
+      const d = parseMixkitItem(await r.text(), it.id);
+      if (d.restricted || !d.url) continue;
+      const words = `${it.slug.replace(/-/g, ' ')}, ${d.keywords}`;
+      // Resolução e duração reais são conferidas depois do download (ffprobe).
+      out.push({
+        provider: 'mixkit', providerId: it.id, page: pageUrl, author: d.author, authorUrl: '', duration: 10, width: 1920, height: 1080,
+        url: d.url, license: LICENSES.mixkit, keywords: words, query, textHints: textHintsIn(it.slug.replace(/-/g, ' ')),
+      });
+    } catch { /* item indisponível: segue */ }
+  }
+  return out;
+}
+
 // Filtra candidatos: duração mínima, resolução e ausência de indícios de texto nos metadados.
 export function filterCandidates(list, { minDuration = 6, exclude = new Set() } = {}) {
   return list.filter((c) => c.duration >= minDuration && Math.min(c.width, c.height) >= 720
     && c.textHints.length === 0 && !exclude.has(`${c.provider}:${c.providerId}`));
 }
 
-export async function searchAll(query, { pexelsKey, pixabayKey, providers = ['pexels', 'pixabay'], page = 1, fetchImpl = fetch, log = () => {} } = {}) {
+export async function searchAll(query, { pexelsKey, pixabayKey, providers = ['pexels', 'pixabay', 'mixkit'], page = 1, fetchImpl = fetch, log = () => {} } = {}) {
   const out = [];
   for (const p of providers) {
     try {
       if (p === 'pexels' && pexelsKey) out.push(...await searchPexels(query, { key: pexelsKey, page, fetchImpl }));
       else if (p === 'pixabay' && pixabayKey) out.push(...await searchPixabay(query, { key: pixabayKey, page, fetchImpl }));
+      else if (p === 'mixkit') out.push(...await searchMixkit(query, { page, fetchImpl }));
     } catch (e) { log(`  ${p}: ${e.message}`); }
   }
   return out;

@@ -125,3 +125,30 @@ test('carros e motos: veículo nas palavras-chave e sem vista aérea', async () 
   assert.ok(!matchesTheme('motos', 'valley, green, hills, motorcycle'));
   assert.ok(matchesTheme('motos', 'motocross, dirt, jump'));
 });
+
+test('mixkit: lê a lista, ignora licença restrita e escolhe o MP4 1080', async () => {
+  const { parseMixkitList, parseMixkitItem, searchMixkit } = await import('../src/broll/providers.js');
+  const list = '<a href="/free-stock-video/driving-a-sports-car-pov-4321/">x</a><a href="https://mixkit.co/free-stock-video/red-ferrari-on-road-555/">y</a><a href="/free-stock-video/driving-a-sports-car-pov-4321/">dup</a>';
+  assert.deepEqual(parseMixkitList(list).map((i) => i.id), ['4321', '555']);
+  const free = '<p>Mixkit Stock Video Free License</p><video src="https://assets.mixkit.co/videos/4321/4321-720.mp4"></video><a href="https://assets.mixkit.co/videos/4321/4321-1080.mp4">d</a><a href="/free-stock-video/supercar/">supercar</a>';
+  const it = parseMixkitItem(free, '4321');
+  assert.equal(it.url, 'https://assets.mixkit.co/videos/4321/4321-1080.mp4');
+  assert.equal(it.restricted, false);
+  assert.match(it.keywords, /supercar/);
+  assert.equal(parseMixkitItem('<p>Mixkit Restricted License</p><a href="https://assets.mixkit.co/videos/9/9-1080.mp4">', '9').restricted, true);
+  const pages = { 'https://mixkit.co/free-stock-video/sports-car-pov/': list,
+    'https://mixkit.co/free-stock-video/driving-a-sports-car-pov-4321/': free,
+    'https://mixkit.co/free-stock-video/red-ferrari-on-road-555/': '<p>Mixkit Restricted License</p><a href="https://assets.mixkit.co/videos/555/555-1080.mp4">' };
+  const fetchImpl = async (u) => ({ ok: Boolean(pages[String(u)]), status: pages[String(u)] ? 200 : 404, text: async () => pages[String(u)] });
+  const r = await searchMixkit('sports car pov', { fetchImpl });
+  assert.equal(r.length, 1);
+  assert.equal(r[0].providerId, '4321');
+});
+
+test('visão do motorista/piloto entra mesmo sem a marca nas 3 primeiras tags', async () => {
+  const { matchesTheme } = await import('../src/broll/queries.js');
+  assert.ok(matchesTheme('carros', 'driving, steering wheel, hands, ferrari'));
+  assert.ok(matchesTheme('motos', 'road, pov, mountains, motorcycle'));
+  assert.ok(!matchesTheme('carros', 'driving, steering wheel, hands, car'));
+  assert.ok(!matchesTheme('motos', 'aerial, pov, motorcycle'));
+});
