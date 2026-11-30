@@ -65,7 +65,7 @@ export function wrap(text, max = 18) {
 // Quanto a imagem muda de um quadro para o outro (média da diferença de brilho, 0–255),
 // medido em até 8 s com o vídeo reduzido. Carro ou moto andando (ou câmera do piloto
 // em movimento) dá valores altos; veículo parado com câmera fixa dá perto de zero.
-export const MIN_MOTION = Number(process.env.MIN_MOTION ?? 5);
+export const MIN_MOTION = Number(process.env.MIN_MOTION ?? 3);
 export async function motionScore(file, { seconds = 8 } = {}) {
   const { out } = await run(FFMPEG_BIN, ['-hide_banner', '-loglevel', 'error', '-t', String(seconds), '-i', file,
     '-vf', 'fps=10,scale=320:-2,tblend=all_mode=difference,signalstats,metadata=print:key=lavfi.signalstats.YAVG:file=-',
