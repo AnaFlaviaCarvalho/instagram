@@ -7,6 +7,9 @@
 //   node src/cli/reel-fundo.js [--quantidade=1|5|10|20] [--modelo=A|B] [--tema=carros|motos|estradas|cidades|imoveis|paisagens]
 //                              [--busca="casa moderna"] [--provedor=pexels|pixabay] [--duracao=10] [--arquivo=meu-video.mp4]
 //   --arquivo: modo demonstração com um vídeo local (sem chave de API).
+//   --roteiro=config/roteiro-fixo.json: usa exatamente o texto e a legenda do arquivo (sem variações),
+//     alternando os temas de fundo do arquivo. Com REELS_DELIVERY_DIR, copia o vídeo e a legenda para
+//     essa pasta (ex.: iCloud Drive) para baixar no celular.
 import fs from 'node:fs';
 import path from 'node:path';
 import { config } from '../config.js';
@@ -54,7 +57,8 @@ export async function findCleanBackground({ lib, theme, search, providers, usedI
     log(`    ${all.length} resultados, ${cands.length} sem indício de texto nos metadados`);
     for (const c of cands) {
       const known = lib.get(c);
-      if (known?.status === 'aprovado' && !usedInBatch.has(lib.key(c))) return known;
+      if (known?.status === 'aprovado' && !usedInBatch.has(lib.key(c)) && !(known.usos > 0)) return known;
+      if (known) continue; // já usado ou rejeitado: procura um fundo novo
       if (downloads >= maxDownloads) break;
       const file = `${c.provider}-${c.providerId}.mp4`;
       const dest = path.join(lib.dir, file);
@@ -104,10 +108,17 @@ function pickMusic() {
   return files.length ? path.join(dir, files[Math.floor(Math.random() * files.length)]) : null;
 }
 
+function loadScript(file) {
+  const r = JSON.parse(fs.readFileSync(path.resolve(ROOT, file), 'utf8'));
+  return { title: r.titulo, blocks: r.blocos, caption: r.legenda, themes: r.temas ?? ['carros', 'motos'], model: r.modelo, duration: r.duracao, fixed: true };
+}
+
 export async function generateReel({ lib, history, flags, usedInBatch, index }) {
   const commercial = loadCommercialData(ROOT);
   const theme = flags.tema && THEMES[flags.tema] ? flags.tema : null;
-  const pack = choosePack({ history, theme, commercial });
+  const script = flags.roteiro ? loadScript(flags.roteiro) : null;
+  // Roteiro fixo: alterna os temas (carros, motos, ...) a cada vídeo gerado.
+  const pack = script ? { ...script, theme: script.themes[(history.items.length) % script.themes.length] } : choosePack({ history, theme, commercial });
   const bgTheme = flags.busca ? null : (theme ?? pack.theme);
   log(`\n[${index}] "${pack.title}" — fundo: ${flags.busca ?? bgTheme}`);
 
@@ -119,20 +130,20 @@ export async function generateReel({ lib, history, flags, usedInBatch, index }) 
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\..+/, '').replace('T', '-');
   const id = `${stamp}-${String(index).padStart(2, '0')}`;
   const dir = path.join(OUT, id); fs.mkdirSync(dir, { recursive: true });
-  const model = String(flags.modelo ?? (index % 2 ? 'A' : 'B')).toUpperCase() === 'B' ? 'B' : 'A';
-  const duration = Number(flags.duracao ?? 10);
+  const model = String(flags.modelo ?? pack.model ?? (index % 2 ? 'A' : 'B')).toUpperCase() === 'B' ? 'B' : 'A';
+  const duration = Number(flags.duracao ?? pack.duration ?? 10);
 
   const fonts = { title: config.media.fontFile, body: config.media.fontFile, signature: config.media.fontFileRegular };
   const r = await renderTextReel({ clip: lib.pathOf(bg), title: pack.title, blocks: pack.blocks, model, duration, out: path.join(dir, 'video.mp4'),
-    music: pickMusic(), style: { signature: SIGNATURE }, fonts });
+    music: pickMusic(), style: script ? { signature: '', uppercaseTitle: false, titleSize: 74, blockSize: 58, blockGap: 30, titleGap: 50 } : { signature: SIGNATURE }, fonts });
   await snapshot(r.out, Math.min(duration - 0.5, duration * 0.8).toFixed(2), path.join(dir, 'previa.jpg'));
 
-  const caption = buildCaption({ signature: '' });
-  const hashtags = HASHTAGS;
-  const legenda = `${caption}\n\n${hashtags.map((h) => `#${h}`).join(' ')}\n`;
+  const caption = script ? script.caption : buildCaption({ signature: '' });
+  const hashtags = script ? [] : HASHTAGS;
+  const legenda = hashtags.length ? `${caption}\n\n${hashtags.map((h) => `#${h}`).join(' ')}\n` : `${caption}\n`;
   const compliance = analyzeCompliance({ caption, script: { hook: { on_screen_text: `${pack.title} ${pack.blocks.join(' ')}` } } });
   const captionErrors = validateCaption(legenda);
-  if (compliance.blocked) throw new Error(`Conteúdo bloqueado pela conformidade: ${compliance.violations.join('; ')}`);
+  if (compliance.blocked && !script) throw new Error(`Conteúdo bloqueado pela conformidade: ${compliance.violations.join('; ')}`);
 
   fs.writeFileSync(path.join(dir, 'legenda.txt'), legenda);
   const metadata = {
@@ -150,6 +161,15 @@ export async function generateReel({ lib, history, flags, usedInBatch, index }) 
   fs.writeFileSync(path.join(dir, 'metadata.json'), JSON.stringify(metadata, null, 2));
   lib.markUsed(lib.get(bg), id);
   history.add(pack.title, id);
+  const delivery = process.env.REELS_DELIVERY_DIR;
+  if (delivery) {
+    // Pasta sincronizada com o celular (ex.: iCloud Drive): vídeo e legenda com nome por data e hora.
+    const name = `Reel ${new Date().toLocaleString('sv-SE', { timeZone: config.timezone }).slice(0, 16).replace(' ', ' ').replace(':', 'h')}`;
+    fs.mkdirSync(delivery, { recursive: true });
+    fs.copyFileSync(r.out, path.join(delivery, `${name}.mp4`));
+    fs.writeFileSync(path.join(delivery, `${name} - legenda.txt`), legenda);
+    log(`    Entregue em: ${path.join(delivery, `${name}.mp4`)}`);
+  }
   log(`    Pronto: ${dir}`);
   return { dir, metadata };
 }

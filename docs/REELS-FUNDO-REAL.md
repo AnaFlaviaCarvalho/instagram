@@ -54,3 +54,15 @@ Se o texto não couber, a fonte diminui até o mínimo (`minSize`); se ainda ass
 ## Licenças
 
 Pexels e Pixabay permitem uso comercial sem atribuição obrigatória; mesmo assim, autor e página de origem ficam no `metadata.json`. O sistema não baixa de Instagram, TikTok ou YouTube e não remove marcas-d'água: vídeo com texto ou marca é descartado.
+
+## Roteiro fixo e entrega de hora em hora (Mac)
+
+`config/roteiro-fixo.json` guarda o texto do vídeo e a legenda do post exatamente como a Ana definiu. Cada execução escolhe um vídeo novo de carros ou motos (alternando), sem repetir fundo.
+
+```bash
+npm run reel:fundo -- --roteiro=config/roteiro-fixo.json   # 1 vídeo agora
+bash scripts/agendar-mac.sh                                 # 1 vídeo por hora, na pasta "Reels Instagram" do iCloud Drive
+bash scripts/agendar-mac.sh remover                         # desliga o agendamento
+```
+
+No iPhone: app Arquivos → iCloud Drive → Reels Instagram → toque no vídeo → Compartilhar → Salvar Vídeo. A legenda está no `.txt` com o mesmo nome. O Mac precisa estar ligado (o macOS roda o atraso quando acorda).

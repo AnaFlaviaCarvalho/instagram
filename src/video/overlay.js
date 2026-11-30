@@ -55,13 +55,20 @@ export function textWidth(s, size) {
 }
 
 export function wrapToWidth(text, size, maxW) {
-  const words = String(text).split(/\s+/).filter(Boolean);
-  const lines = []; let line = '';
-  for (const w of words) {
-    const cand = line ? `${line} ${w}` : w;
-    if (line && textWidth(cand, size) > maxW) { lines.push(line); line = w; } else line = cand;
+  // Quebras de linha explícitas (\n) são respeitadas; cada parágrafo é quebrado pela largura.
+  const lines = [];
+  // Valores como "R$ 100 mil" nunca são quebrados no meio.
+  const glued = String(text).replace(/R\$\s+\d[\d.,]*(\s+(mil|milhão|milhões))?/g, (m) => m.replace(/\s+/g, '\u0001'));
+  for (const para of glued.split(/\n/)) {
+    const words = para.split(/[ \t]+/).filter(Boolean);
+    let line = '';
+    for (const w of words) {
+      const cand = line ? `${line} ${w}` : w;
+      if (line && textWidth(cand, size) > maxW) { lines.push(line); line = w; } else line = cand;
+    }
+    if (line) lines.push(line);
   }
-  if (line) lines.push(line);
+  for (let i = 0; i < lines.length; i++) lines[i] = lines[i].replace(/\u0001/g, ' ');
   const fits = lines.every((l) => textWidth(l, size) <= maxW);
   return { lines, fits };
 }
