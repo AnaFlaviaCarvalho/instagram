@@ -65,7 +65,7 @@ bash scripts/agendar-mac.sh                                 # 1 vídeo por hora,
 bash scripts/agendar-mac.sh remover                         # desliga o agendamento
 ```
 
-No iPhone: app Arquivos → iCloud Drive → Reels Instagram → toque no vídeo → Compartilhar → Salvar Vídeo. A legenda está no `.txt` com o mesmo nome. O Mac precisa estar ligado (o macOS roda o atraso quando acorda).
+No iPhone: app Arquivos → iCloud Drive → Reels Instagram → toque no vídeo → Compartilhar → Salvar Vídeo. Com o roteiro fixo só o vídeo vai para a pasta, porque a legenda é sempre a mesma (está em `config/roteiro-fixo.json`). O Mac precisa estar ligado (o macOS roda o atraso quando acorda).
 
 ## Acervo de fundos
 

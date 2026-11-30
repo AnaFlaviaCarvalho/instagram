@@ -8,7 +8,7 @@
 //                              [--busca="casa moderna"] [--provedor=pexels|pixabay] [--duracao=10] [--arquivo=meu-video.mp4]
 //   --arquivo: modo demonstração com um vídeo local (sem chave de API).
 //   --roteiro=config/roteiro-fixo.json: usa exatamente o texto e a legenda do arquivo (sem variações),
-//     alternando os temas de fundo do arquivo. Com REELS_DELIVERY_DIR, copia o vídeo e a legenda para
+//     alternando os temas de fundo do arquivo. Com REELS_DELIVERY_DIR, copia só o vídeo (a legenda é fixa) para
 //     essa pasta (ex.: iCloud Drive) para baixar no celular.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -178,7 +178,11 @@ export async function generateReel({ lib, history, flags, usedInBatch, index }) 
     const name = `Reel ${new Date().toLocaleString('sv-SE', { timeZone: config.timezone }).slice(0, 16).replace(' ', ' ').replace(':', 'h')}`;
     fs.mkdirSync(delivery, { recursive: true });
     fs.copyFileSync(r.out, path.join(delivery, `${name}.mp4`));
-    fs.writeFileSync(path.join(delivery, `${name} - legenda.txt`), legenda);
+    // Roteiro fixo: a legenda é sempre a mesma, então só o vídeo vai para a pasta
+    // (e as legendas .txt antigas saem dela).
+    if (script) {
+      for (const f of fs.readdirSync(delivery)) if (/^Reel .* - legenda\.txt$/.test(f)) fs.rmSync(path.join(delivery, f), { force: true });
+    } else fs.writeFileSync(path.join(delivery, `${name} - legenda.txt`), legenda);
     log(`    Entregue em: ${path.join(delivery, `${name}.mp4`)}`);
     // Guarda só os N vídeos mais recentes na pasta de entrega (padrão 10), para não lotar a nuvem.
     const keep = Number(process.env.REELS_DELIVERY_KEEP ?? 10);
