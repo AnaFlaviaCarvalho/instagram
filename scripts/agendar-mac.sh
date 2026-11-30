@@ -1,7 +1,9 @@
 #!/bin/bash
 # Agenda 1 Reel por hora no Mac (LaunchAgent) com o roteiro fixo.
 # Os vídeos vão para uma pasta do iCloud Drive, que aparece no app Arquivos do iPhone.
-# Uso: bash scripts/agendar-mac.sh            (instala/atualiza)
+# Uso: bash scripts/agendar-mac.sh            (instala/atualiza; escolhe Google Drive > iCloud > Mesa)
+#      bash scripts/agendar-mac.sh --pasta="/caminho"   (pasta de entrega específica)
+#      KEEP=5 bash scripts/agendar-mac.sh     (quantos vídeos manter na pasta; padrão 10)
 #      bash scripts/agendar-mac.sh remover    (desliga)
 set -euo pipefail
 LABEL="com.anaguingo.reels"
@@ -13,8 +15,16 @@ if [ "${1:-}" = "remover" ]; then
   rm -f "$PLIST"; echo "Agendamento removido."; exit 0
 fi
 
-ICLOUD="$HOME/Library/Mobile Documents/com~apple~CloudDocs"
-if [ -d "$ICLOUD" ]; then DEST="$ICLOUD/Reels Instagram"; else DEST="$HOME/Desktop/Reels Instagram"; fi
+# Destino: argumento --pasta=CAMINHO, senão Google Drive (se instalado), senão iCloud Drive, senão Mesa.
+DEST=""
+for a in "$@"; do case "$a" in --pasta=*) DEST="${a#--pasta=}";; esac; done
+if [ -z "$DEST" ]; then
+  GD="$(ls -d "$HOME"/Library/CloudStorage/GoogleDrive-*/"My Drive" "$HOME"/Library/CloudStorage/GoogleDrive-*/"Meu Drive" 2>/dev/null | head -1 || true)"
+  ICLOUD="$HOME/Library/Mobile Documents/com~apple~CloudDocs"
+  if [ -n "$GD" ]; then DEST="$GD/Reels Instagram"
+  elif [ -d "$ICLOUD" ]; then DEST="$ICLOUD/Reels Instagram"
+  else DEST="$HOME/Desktop/Reels Instagram"; fi
+fi
 mkdir -p "$DEST" "$REPO/output"
 NODE="$(command -v node)"
 PATHS="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
@@ -31,6 +41,7 @@ cat > "$PLIST" <<PL
   <key>EnvironmentVariables</key><dict>
     <key>PATH</key><string>$PATHS</string>
     <key>REELS_DELIVERY_DIR</key><string>$DEST</string>
+    <key>REELS_DELIVERY_KEEP</key><string>${KEEP:-10}</string>
   </dict>
   <key>StartInterval</key><integer>3600</integer>
   <key>RunAtLoad</key><true/>

@@ -170,6 +170,13 @@ export async function generateReel({ lib, history, flags, usedInBatch, index }) 
     fs.copyFileSync(r.out, path.join(delivery, `${name}.mp4`));
     fs.writeFileSync(path.join(delivery, `${name} - legenda.txt`), legenda);
     log(`    Entregue em: ${path.join(delivery, `${name}.mp4`)}`);
+    // Guarda só os N vídeos mais recentes na pasta de entrega (padrão 10), para não lotar a nuvem.
+    const keep = Number(process.env.REELS_DELIVERY_KEEP ?? 10);
+    const vids = fs.readdirSync(delivery).filter((f) => /^Reel .*\.mp4$/.test(f)).sort();
+    for (const old of vids.slice(0, Math.max(0, vids.length - keep))) {
+      fs.rmSync(path.join(delivery, old), { force: true });
+      fs.rmSync(path.join(delivery, old.replace(/\.mp4$/, ' - legenda.txt')), { force: true });
+    }
   }
   log(`    Pronto: ${dir}`);
   return { dir, metadata };
