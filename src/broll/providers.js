@@ -30,17 +30,23 @@ export function pexelsSlugWords(pageUrl) {
   return m ? m[1].replace(/-/g, ' ') : '';
 }
 
-// Escolhe o arquivo MP4 mais adequado: menor lado próximo de 1080 (nem 4K nem SD).
+// Quanto o recorte 9:16 precisa ser ampliado para preencher 1080×1920.
+// 1 ou menos = nitidez total. Vídeo horizontal em 1080p dá 1,78 (fica borrado);
+// horizontal precisa ser 4K (2160 de altura) para não ampliar.
+export const MAX_UPSCALE = Number(process.env.MAX_UPSCALE ?? 1.2);
+export function upscaleFactor(width, height, W = 1080, H = 1920) {
+  if (!width || !height) return Infinity;
+  return Math.max(W / width, H / height);
+}
+
+// Escolhe o MP4 que preenche 1080×1920 sem ampliar; entre esses, o menor arquivo.
+// Se nenhum chega lá, o que menos amplia.
 export function pickBestFile(files) {
   const mp4 = files.filter((f) => f.url && (f.type ?? 'video/mp4') === 'video/mp4' && f.width && f.height);
   if (!mp4.length) return null;
   const score = (f) => {
-    const short = Math.min(f.width, f.height);
-    const portrait = f.height >= f.width;
-    let s = Math.abs(short - 1080);
-    if (short < 720) s += 5000;           // abaixo de 720p fica borrado em 1080×1920
-    if (!portrait) s += 150;              // vertical evita corte forte
-    return s;
+    const up = upscaleFactor(f.width, f.height);
+    return up <= 1 ? f.width * f.height : 1e12 * up;
   };
   return [...mp4].sort((a, b) => score(a) - score(b))[0];
 }
@@ -67,11 +73,11 @@ export async function searchPexels(query, { key, perPage = 15, page = 1, orienta
   }).filter(Boolean);
 }
 
-export async function searchPixabay(query, { key, perPage = 20, page = 1, fetchImpl = fetch } = {}) {
+export async function searchPixabay(query, { key, perPage = 20, page = 1, id = null, fetchImpl = fetch } = {}) {
   if (!key) throw new Error('Configure PIXABAY_API_KEY no .env (chave gratuita em https://pixabay.com/api/docs/)');
   const u = new URL('https://pixabay.com/api/videos/');
   u.searchParams.set('key', key);
-  u.searchParams.set('q', query);
+  if (id) u.searchParams.set('id', String(id)); else u.searchParams.set('q', query);
   u.searchParams.set('per_page', String(Math.max(3, perPage)));
   u.searchParams.set('page', String(page));
   u.searchParams.set('safesearch', 'true');
@@ -156,9 +162,9 @@ export async function searchMixkit(query, { page = 1, fetchImpl = fetch, maxItem
   return out;
 }
 
-// Filtra candidatos: duração mínima, resolução e ausência de indícios de texto nos metadados.
+// Filtra candidatos: duração mínima, resolução suficiente para 1080×1920 sem ampliar demais e ausência de indícios de texto nos metadados.
 export function filterCandidates(list, { minDuration = 6, exclude = new Set() } = {}) {
-  return list.filter((c) => c.duration >= minDuration && Math.min(c.width, c.height) >= 720
+  return list.filter((c) => c.duration >= minDuration && upscaleFactor(c.width, c.height) <= MAX_UPSCALE
     && c.textHints.length === 0 && !exclude.has(`${c.provider}:${c.providerId}`));
 }
 

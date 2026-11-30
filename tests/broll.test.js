@@ -10,13 +10,13 @@ import { analyzeCompliance } from '../src/core/compliance.js';
 
 const fakeFetch = (body) => async () => ({ ok: true, json: async () => body });
 
-test('escolhe arquivo perto de 1080 sem pegar 4K nem SD', () => {
+test('escolhe o arquivo que preenche 1080×1920 sem ampliar (vertical 1080p ou horizontal 4K)', () => {
   const f = pickBestFile([
     { url: 'a', width: 3840, height: 2160 }, { url: 'b', width: 1920, height: 1080 },
     { url: 'c', width: 640, height: 360 }, { url: 'd', width: 1080, height: 1920 },
   ]);
   assert.equal(f.url, 'd');
-  assert.equal(pickBestFile([{ url: 'a', width: 3840, height: 2160 }, { url: 'b', width: 1920, height: 1080 }]).url, 'b');
+  assert.equal(pickBestFile([{ url: 'a', width: 3840, height: 2160 }, { url: 'b', width: 1920, height: 1080 }]).url, 'a');
 });
 
 test('metadados com indício de texto são descartados', () => {
@@ -152,4 +152,18 @@ test('visão do motorista/piloto entra mesmo sem a marca nas 3 primeiras tags', 
   assert.ok(matchesTheme('motos', 'road, pov, mountains, motorcycle'));
   assert.ok(!matchesTheme('carros', 'driving, steering wheel, hands, car'));
   assert.ok(!matchesTheme('motos', 'aerial, pov, motorcycle'));
+});
+
+test('nitidez e movimento', async () => {
+  const { upscaleFactor, pickBestFile, filterCandidates } = await import('../src/broll/providers.js');
+  const { parseMotion } = await import('../src/video/ffmpeg.js');
+  assert.equal(upscaleFactor(1080, 1920), 1);
+  assert.ok(upscaleFactor(1920, 1080) > 1.7);
+  assert.ok(upscaleFactor(3840, 2160) <= 1);
+  const best = pickBestFile([{ url: 'a', width: 1920, height: 1080 }, { url: 'b', width: 3840, height: 2160 }, { url: 'c', width: 1280, height: 720 }]);
+  assert.equal(best.url, 'b');
+  const ok = { duration: 10, textHints: [], provider: 'p', providerId: '1' };
+  assert.equal(filterCandidates([{ ...ok, width: 1920, height: 1080 }]).length, 0);
+  assert.equal(filterCandidates([{ ...ok, width: 1080, height: 1920 }]).length, 1);
+  assert.equal(parseMotion('x YAVG=0\n YAVG=6\n YAVG=8'), 7);
 });

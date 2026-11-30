@@ -12,6 +12,9 @@ import path from 'node:path';
 import { config } from '../config.js';
 import { VideoLibrary } from '../broll/library.js';
 import { matchesTheme } from '../broll/queries.js';
+import { searchPixabay, upscaleFactor, MAX_UPSCALE } from '../broll/providers.js';
+import { downloadFile, sha256 } from '../broll/library.js';
+import { probe, motionScore, MIN_MOTION } from '../video/ffmpeg.js';
 import { findCleanBackground } from './reel-fundo.js';
 
 const flags = Object.fromEntries(process.argv.slice(2).filter((a) => a.startsWith('--')).map((a) => { const [k, ...v] = a.slice(2).split('='); return [k, v.join('=') || true]; }));
@@ -39,6 +42,42 @@ for (const i of lib.items.filter((x) => x.status === 'aprovado' && themes.includ
 for (const [provider, ids] of Object.entries(blocked)) {
   if (!Array.isArray(ids)) continue;
   for (const providerId of ids.map(String)) if (!lib.get({ provider, providerId })) lib.upsert({ provider, providerId, status: 'rejeitado', motivo: 'reprovado na conferência visual' });
+}
+// Nitidez: fundos que precisariam ser ampliados (ex.: horizontal em 1080p) são
+// trocados pela versão de maior resolução do mesmo vídeo (4K no Pixabay) ou removidos.
+for (const i of lib.items.filter((x) => x.status === 'aprovado' && themes.includes(x.theme))) {
+  if (upscaleFactor(i.width, i.height) <= MAX_UPSCALE) continue;
+  let fixed = false;
+  if (i.provider === 'pixabay' && process.env.PIXABAY_API_KEY) {
+    try {
+      const [hit] = await searchPixabay('', { key: process.env.PIXABAY_API_KEY, id: i.providerId });
+      if (hit && upscaleFactor(hit.width, hit.height) <= MAX_UPSCALE) {
+        const dest = lib.pathOf(i);
+        await downloadFile(hit.url, dest);
+        const info = await probe(dest);
+        if (upscaleFactor(info.video?.width, info.video?.height) <= MAX_UPSCALE) {
+          lib.upsert({ ...i, url: hit.url, width: info.video.width, height: info.video.height, hash: sha256(dest) });
+          console.log(`  Trocado por versão nítida ${lib.key(i)}: ${info.video.width}×${info.video.height}`);
+          fixed = true;
+        }
+      }
+    } catch (e) { console.log(`  ${lib.key(i)}: ${e.message}`); }
+  }
+  if (fixed) continue;
+  fs.rmSync(lib.pathOf(i), { force: true });
+  lib.upsert({ ...i, status: 'rejeitado', motivo: `resolução ${i.width}×${i.height} amplia ${upscaleFactor(i.width, i.height).toFixed(2)}× em 1080×1920` });
+  removed++;
+  console.log(`  Removido ${lib.key(i)}: resolução baixa (${i.width}×${i.height})`);
+}
+// Movimento: o carro/moto precisa estar andando, como nos modelos.
+for (const i of lib.items.filter((x) => x.status === 'aprovado' && themes.includes(x.theme))) {
+  const motion = i.motion ?? await motionScore(lib.pathOf(i)).catch(() => null);
+  if (motion === null) continue;
+  if (motion >= MIN_MOTION) { if (i.motion === undefined) lib.upsert({ ...i, motion }); continue; }
+  fs.rmSync(lib.pathOf(i), { force: true });
+  lib.upsert({ ...i, motion, status: 'rejeitado', motivo: `veículo parado ou pouco movimento (${motion})` });
+  removed++;
+  console.log(`  Removido ${lib.key(i)}: pouco movimento (${motion} < ${MIN_MOTION})`);
 }
 if (removed) console.log(`Limpeza: ${removed} fundos removidos.`);
 if (flags['so-limpar']) { console.log(`Acervo: ${inThemes().length} fundos aprovados.`); process.exit(0); }

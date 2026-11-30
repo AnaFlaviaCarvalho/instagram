@@ -13,9 +13,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { config } from '../config.js';
-import { probe } from '../video/ffmpeg.js';
+import { probe, motionScore, MIN_MOTION } from '../video/ffmpeg.js';
 import { renderTextReel, snapshot } from '../video/overlay.js';
-import { searchAll, filterCandidates, LICENSES } from '../broll/providers.js';
+import { searchAll, filterCandidates, LICENSES, upscaleFactor, MAX_UPSCALE } from '../broll/providers.js';
 import { detectBurnedText, hasTesseract } from '../broll/textcheck.js';
 import { VideoLibrary, downloadFile, sha256 } from '../broll/library.js';
 import { THEMES, queriesFor, matchesTheme } from '../broll/queries.js';
@@ -70,26 +70,30 @@ export async function findCleanBackground({ lib, theme, search, providers, usedI
       try { await downloadFile(c.url, dest); } catch (e) { log(`    ${e.message}`); continue; }
       downloads++;
       const info = await probe(dest);
-      const short = Math.min(info.video?.width ?? 0, info.video?.height ?? 0);
-      if (short < 720 || info.duration < 6) {
-        lib.upsert({ provider: c.provider, providerId: c.providerId, page: c.page, status: 'rejeitado', motivo: `resolução ${short}p ou duração ${info.duration.toFixed(1)}s insuficiente` });
+      const up = upscaleFactor(info.video?.width, info.video?.height);
+      if (up > MAX_UPSCALE || info.duration < 6) {
+        const res = `${info.video?.width}×${info.video?.height}`;
+        lib.upsert({ provider: c.provider, providerId: c.providerId, page: c.page, status: 'rejeitado', motivo: `resolução ${res} (ampliação ${up.toFixed(2)}×) ou duração ${info.duration.toFixed(1)}s insuficiente` });
         fs.rmSync(dest, { force: true });
-        log(`    Descartado: resolução ou duração insuficiente (${short}p, ${info.duration.toFixed(1)}s)`);
+        log(`    Descartado: resolução baixa para 1080×1920 (${res}) ou curto (${info.duration.toFixed(1)}s)`);
         continue;
       }
       const hash = sha256(dest);
       const dup = lib.items.find((i) => i.hash === hash && lib.key(i) !== lib.key(c));
       const check = await detectBurnedText(dest, info.duration);
+      const motion = await motionScore(dest).catch(() => null);
       const entry = {
         provider: c.provider, providerId: c.providerId, page: c.page, url: c.url, author: c.author, authorUrl: c.authorUrl,
         license: c.license, downloadedAt: new Date().toISOString(), width: info.video?.width, height: info.video?.height,
         duration: Number(info.duration.toFixed(2)), keywords: c.keywords, query: q, theme, hash, file,
-        textCheck: check,
+        textCheck: check, motion,
       };
-      if (dup || check.hasText) {
-        lib.upsert({ ...entry, status: 'rejeitado', motivo: dup ? `duplicado de ${lib.key(dup)}` : `texto no vídeo: ${check.words.join(', ')}` });
+      const still = motion !== null && motion < MIN_MOTION;
+      if (dup || check.hasText || still) {
+        const motivo = dup ? `duplicado de ${lib.key(dup)}` : check.hasText ? `texto no vídeo: ${check.words.join(', ')}` : `veículo parado ou pouco movimento (${motion})`;
+        lib.upsert({ ...entry, status: 'rejeitado', motivo });
         fs.rmSync(dest, { force: true });
-        log(`    Descartado: ${dup ? 'duplicado' : `texto detectado (${check.words.slice(0, 6).join(', ')})`}`);
+        log(`    Descartado: ${motivo}`);
         continue;
       }
       log(`    Aprovado${check.checked ? ' (OCR sem texto)' : ' (OCR indisponível)'}`);

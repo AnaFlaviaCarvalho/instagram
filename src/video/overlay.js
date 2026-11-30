@@ -205,10 +205,10 @@ export async function renderTextReel({ clip, title, blocks, model = 'A', duratio
   const frames = Math.round(duration * FPS);
   // Zoom progressivo suave: aumenta a escala quadro a quadro e recorta no centro.
   const zoomExpr = `1+${s.zoom}*n/${frames}`;
-  const zoom = `scale=w='trunc(${W}*(${zoomExpr})/2)*2':h='trunc(${H}*(${zoomExpr})/2)*2':eval=frame:flags=bicubic,crop=${W}:${H}`;
+  const zoom = `scale=w='trunc(${W}*(${zoomExpr})/2)*2':h='trunc(${H}*(${zoomExpr})/2)*2':eval=frame:flags=lanczos,crop=${W}:${H}`;
   const base = s.fit === 'pad'
     ? `split=2[bg][fg];[bg]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},gblur=sigma=40[bgb];[fg]scale=${W}:${H}:force_original_aspect_ratio=decrease[fgs];[bgb][fgs]overlay=(W-w)/2:(H-h)/2`
-    : `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H}`;
+    : `scale=${W}:${H}:force_original_aspect_ratio=increase:flags=lanczos,crop=${W}:${H}`;
   const vchain = [
     `[0:v]fps=${FPS},${base},setsar=1`,
     zoom,
@@ -229,7 +229,7 @@ export async function renderTextReel({ clip, title, blocks, model = 'A', duratio
     amap = ['-filter_complex', vchain, '-map', '[v]'];
   }
   await ffmpeg([...args, ...amap, '-t', duration.toFixed(3), '-r', String(FPS), '-c:v', 'libx264', '-profile:v', 'high',
-    '-preset', 'medium', '-crf', '20', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out]);
+    '-preset', 'slow', '-crf', '16', '-maxrate', '20M', '-bufsize', '40M', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out]);
   fs.rmSync(work, { recursive: true, force: true });
   return { out, layout, items, startAt, source: info, info: await probe(out) };
 }
