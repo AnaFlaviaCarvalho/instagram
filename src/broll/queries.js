@@ -2,7 +2,7 @@
 // traduzidos para inglês (os bancos respondem melhor em inglês).
 
 export const THEMES = {
-  carros: ['steering wheel', 'car interior', 'driving pov', 'luxury car', 'sports car', 'supercar', 'driving sports car', 'ferrari driving', 'porsche driving', 'lamborghini', 'luxury car interior driving', 'mercedes amg', 'bmw m', 'rolls royce', 'convertible car driving', 'sports car close up'],
+  carros: ['steering wheel', 'hand on steering wheel', 'woman driving car', 'driving car pov vertical', 'car interior', 'driving pov', 'luxury car', 'sports car', 'supercar', 'driving sports car', 'ferrari driving', 'porsche driving', 'lamborghini', 'luxury car interior driving', 'mercedes amg', 'bmw m', 'rolls royce', 'convertible car driving', 'sports car close up'],
   motos: ['motorcycle', 'biker', 'motorcycle pov', 'riding motorcycle pov', 'motorcycle first person', 'motorcycle handlebar', 'sport bike riding', 'superbike riding', 'ducati', 'harley davidson riding', 'motorcyclist road', 'driving a motorcycle', 'motorcycle close up'],
   estradas: ['mountain road', 'road aerial', 'highway aerial', 'empty road sunset'],
   cidades: ['city aerial', 'city skyline night', 'city traffic night', 'downtown aerial'],
