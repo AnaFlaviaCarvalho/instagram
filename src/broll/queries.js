@@ -2,8 +2,8 @@
 // traduzidos para inglês (os bancos respondem melhor em inglês).
 
 export const THEMES = {
-  carros: ['driving pov supercar', 'ferrari driving', 'porsche driving', 'lamborghini driving', 'supercar interior', 'luxury car interior driving', 'steering wheel luxury car', 'sports car pov', 'driving sports car', 'luxury car driving', 'supercar', 'porsche', 'ferrari', 'lamborghini', 'mercedes amg', 'bmw m', 'rolls royce', 'bentley', 'convertible car driving', 'sports car close up'],
-  motos: ['motorcycle pov', 'motorcycle first person', 'riding motorcycle pov', 'sport bike riding', 'motorcycle handlebar', 'motorcycle dashboard', 'superbike riding', 'ducati', 'harley davidson riding', 'motorcyclist road', 'motorcycle rider road', 'motorbike riding', 'motorcycle close up'],
+  carros: ['steering wheel', 'car interior', 'driving pov', 'luxury car', 'sports car', 'supercar', 'driving sports car', 'ferrari driving', 'porsche driving', 'lamborghini', 'luxury car interior driving', 'mercedes amg', 'bmw m', 'rolls royce', 'convertible car driving', 'sports car close up'],
+  motos: ['motorcycle', 'biker', 'motorcycle pov', 'riding motorcycle pov', 'motorcycle first person', 'motorcycle handlebar', 'sport bike riding', 'superbike riding', 'ducati', 'harley davidson riding', 'motorcyclist road', 'driving a motorcycle', 'motorcycle close up'],
   estradas: ['mountain road', 'road aerial', 'highway aerial', 'empty road sunset'],
   cidades: ['city aerial', 'city skyline night', 'city traffic night', 'downtown aerial'],
   imoveis: ['modern house exterior', 'luxury apartment', 'luxury house pool', 'apartment building exterior', 'house aerial'],

@@ -105,7 +105,10 @@ export function parseMixkitList(html) {
 }
 export function parseMixkitItem(html, id) {
   const h = String(html);
-  const restricted = /restricted license/i.test(h) && !/free license/i.test(h.replace(/restricted license/gi, ''));
+  // data-license="videoFree" / "videoRestricted" é o sinal confiável (o JSON-LD aponta
+  // para #videoFree até nos restritos). Sem o atributo, cai para o texto da página.
+  const attr = (h.match(/data-license="([^"]+)"/) ?? [])[1];
+  const restricted = attr ? attr !== 'videoFree' : (/restricted license/i.test(h) || !/free license/i.test(h));
   const urls = [...h.matchAll(/https:\/\/assets\.mixkit\.co\/[^"'\s]+?\.mp4/g)].map((m) => m[0]);
   const best = (re) => urls.find((u) => re.test(u));
   const url = best(new RegExp(`/${id}-1080\\.mp4$`)) ?? best(new RegExp(`/${id}-720\\.mp4$`)) ?? best(/-large\.mp4$/) ?? urls[0] ?? null;
@@ -113,18 +116,32 @@ export function parseMixkitItem(html, id) {
   const keywords = [...h.matchAll(/href="\/free-stock-video\/([a-z0-9-]+)\/"/g)].map((m) => m[1].replace(/-/g, ' ')).slice(0, 15).join(', ');
   return { restricted, url, author, keywords };
 }
-export async function searchMixkit(query, { page = 1, fetchImpl = fetch, maxItems = 12 } = {}) {
+// O Mixkit devolve 429 quando recebe muitas páginas seguidas: espaça os pedidos
+// e, depois de um 429, deixa a fonte descansar 15 min antes de tentar de novo.
+let mixkitLastAt = 0;
+let mixkitPausedUntil = 0;
+async function mixkitGet(url, fetchImpl, gapMs) {
+  const wait = mixkitLastAt + gapMs - Date.now();
+  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+  mixkitLastAt = Date.now();
+  const res = await fetchImpl(url, { headers: { 'User-Agent': 'Mozilla/5.0 (reels-bot)' } });
+  if (res.status === 429) mixkitPausedUntil = Date.now() + 15 * 60 * 1000;
+  return res;
+}
+export async function searchMixkit(query, { page = 1, fetchImpl = fetch, maxItems = 12, gapMs = fetchImpl === fetch ? 2000 : 0 } = {}) {
+  if (Date.now() < mixkitPausedUntil) return [];
   const slug = String(query).toLowerCase().trim().replace(/[^a-z0-9]+/g, '-');
   const listUrl = `${MIXKIT}/free-stock-video/${slug}/${page > 1 ? `?page=${page}` : ''}`;
-  const res = await fetchImpl(listUrl, { headers: { 'User-Agent': 'Mozilla/5.0 (reels-bot)' } });
+  const res = await mixkitGet(listUrl, fetchImpl, gapMs);
   if (res.status === 404) return [];
-  if (!res.ok) throw new Error(`Mixkit respondeu ${res.status}`);
+  if (!res.ok) throw new Error(`Mixkit respondeu ${res.status}${res.status === 429 ? ' (pausa de 15 min)' : ''}`);
   const items = parseMixkitList(await res.text()).slice(0, maxItems);
   const out = [];
   for (const it of items) {
     const pageUrl = `${MIXKIT}/free-stock-video/${it.slug}-${it.id}/`;
     try {
-      const r = await fetchImpl(pageUrl, { headers: { 'User-Agent': 'Mozilla/5.0 (reels-bot)' } });
+      const r = await mixkitGet(pageUrl, fetchImpl, gapMs);
+      if (r.status === 429) break;
       if (!r.ok) continue;
       const d = parseMixkitItem(await r.text(), it.id);
       if (d.restricted || !d.url) continue;

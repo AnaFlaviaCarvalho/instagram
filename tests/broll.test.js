@@ -130,12 +130,13 @@ test('mixkit: lê a lista, ignora licença restrita e escolhe o MP4 1080', async
   const { parseMixkitList, parseMixkitItem, searchMixkit } = await import('../src/broll/providers.js');
   const list = '<a href="/free-stock-video/driving-a-sports-car-pov-4321/">x</a><a href="https://mixkit.co/free-stock-video/red-ferrari-on-road-555/">y</a><a href="/free-stock-video/driving-a-sports-car-pov-4321/">dup</a>';
   assert.deepEqual(parseMixkitList(list).map((i) => i.id), ['4321', '555']);
-  const free = '<p>Mixkit Stock Video Free License</p><video src="https://assets.mixkit.co/videos/4321/4321-720.mp4"></video><a href="https://assets.mixkit.co/videos/4321/4321-1080.mp4">d</a><a href="/free-stock-video/supercar/">supercar</a>';
+  const free = '<div data-license="videoFree"></div><p>Mixkit Stock Video Free License</p><video src="https://assets.mixkit.co/videos/4321/4321-720.mp4"></video><a href="https://assets.mixkit.co/videos/4321/4321-1080.mp4">d</a><a href="/free-stock-video/supercar/">supercar</a>';
   const it = parseMixkitItem(free, '4321');
   assert.equal(it.url, 'https://assets.mixkit.co/videos/4321/4321-1080.mp4');
   assert.equal(it.restricted, false);
   assert.match(it.keywords, /supercar/);
   assert.equal(parseMixkitItem('<p>Mixkit Restricted License</p><a href="https://assets.mixkit.co/videos/9/9-1080.mp4">', '9').restricted, true);
+  assert.equal(parseMixkitItem('<div data-license="videoRestricted"></div>{"license":"https://mixkit.co/license/#videoFree"}<a href="https://assets.mixkit.co/videos/9/9-720.mp4">', '9').restricted, true);
   const pages = { 'https://mixkit.co/free-stock-video/sports-car-pov/': list,
     'https://mixkit.co/free-stock-video/driving-a-sports-car-pov-4321/': free,
     'https://mixkit.co/free-stock-video/red-ferrari-on-road-555/': '<p>Mixkit Restricted License</p><a href="https://assets.mixkit.co/videos/555/555-1080.mp4">' };

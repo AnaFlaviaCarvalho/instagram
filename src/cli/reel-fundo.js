@@ -55,7 +55,9 @@ export async function findCleanBackground({ lib, theme, search, providers, usedI
     log(`  Buscando "${q}"${page > 1 ? ` (página ${page})` : ''}...`);
     const all = await searchAll(q, { pexelsKey, pixabayKey, providers, page, log });
     const cands = shuffle(filterCandidates(all, { exclude: lib.rejectedKeys() })).filter((c) => !lib.get(c) || lib.get(c).status !== 'aprovado' || !usedInBatch.has(lib.key(c)))
-      .filter((c) => search || matchesTheme(theme, c.keywords));
+      .filter((c) => search || matchesTheme(theme, c.keywords))
+      // Vertical primeiro: vídeo horizontal recortado para 9:16 perde volante/guidão nas laterais.
+      .sort((a, b) => (b.height >= b.width) - (a.height >= a.width));
     log(`    ${all.length} resultados, ${cands.length} sem indício de texto e com o tema em destaque`);
     for (const c of cands) {
       const known = lib.get(c);
