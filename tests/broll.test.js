@@ -107,3 +107,12 @@ test('títulos recentes não se repetem e valores só com dados aprovados', () =
   for (let i = 0; i < 10; i++) { const p = choosePack({ history }); assert.ok(!used.slice(-10).includes(p.title)); used.push(p.title); }
   assert.ok(!used.some((t) => /R\$/.test(t)));
 });
+
+test('carros e motos: veículo nas palavras-chave e sem vista aérea', async () => {
+  const { matchesTheme } = await import('../src/broll/queries.js');
+  assert.ok(matchesTheme('motos', 'motorcycle, biker, road'));
+  assert.ok(!matchesTheme('motos', 'highway, aerial, cars'));
+  assert.ok(!matchesTheme('carros', 'car, drone, highway'));
+  assert.ok(matchesTheme('carros', 'sports car driving'));
+  assert.ok(matchesTheme('imoveis', 'qualquer coisa'));
+});

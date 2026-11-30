@@ -3,12 +3,25 @@
 
 export const THEMES = {
   carros: ['sports car driving', 'luxury car driving road', 'car driving close up', 'supercar road', 'car driving highway'],
-  motos: ['motorcycle rider road', 'motorbike riding', 'motorcycle riding highway', 'biker motorcycle road'],
+  motos: ['motorcycle rider road', 'motorbike riding', 'biker motorcycle', 'motorcycle close up'],
   estradas: ['mountain road', 'road aerial', 'highway aerial', 'empty road sunset'],
   cidades: ['city aerial', 'city skyline night', 'city traffic night', 'downtown aerial'],
   imoveis: ['modern house exterior', 'luxury apartment', 'luxury house pool', 'apartment building exterior', 'house aerial'],
   paisagens: ['mountain landscape aerial', 'sea coast aerial', 'forest aerial', 'sunset clouds timelapse'],
 };
+
+// Para carros e motos, o veículo precisa estar nas palavras-chave do clipe e
+// vistas aéreas (veículos minúsculos) são evitadas.
+export const THEME_RULES = {
+  carros: { must: /\b(car|cars|supercar|sportscar|automobile|vehicle)\b/i, avoid: /\b(aerial|drone|timelapse|time lapse|traffic)\b/i },
+  motos: { must: /\b(motorcycle|motorcycles|motorbike|motorbikes|biker|bikers|moto)\b/i, avoid: /\b(aerial|drone|timelapse|time lapse|traffic)\b/i },
+};
+export function matchesTheme(theme, keywords) {
+  const r = THEME_RULES[theme];
+  if (!r) return true;
+  const k = String(keywords ?? '');
+  return r.must.test(k) && !r.avoid.test(k);
+}
 
 const PT_EN = [
   [/\bcarros?\b/g, 'car'], [/\bmotos?\b|\bmotocicletas?\b/g, 'motorcycle'], [/\bestradas?\b|\brodovias?\b/g, 'road'],

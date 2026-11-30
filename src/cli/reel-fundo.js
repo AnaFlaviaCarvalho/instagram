@@ -18,7 +18,7 @@ import { renderTextReel, snapshot } from '../video/overlay.js';
 import { searchAll, filterCandidates, LICENSES } from '../broll/providers.js';
 import { detectBurnedText, hasTesseract } from '../broll/textcheck.js';
 import { VideoLibrary, downloadFile, sha256 } from '../broll/library.js';
-import { THEMES, queriesFor } from '../broll/queries.js';
+import { THEMES, queriesFor, matchesTheme } from '../broll/queries.js';
 import { buildCaption, choosePack, TitleHistory, HASHTAGS, loadCommercialData } from '../reels/content.js';
 import { analyzeCompliance, validateCaption } from '../core/compliance.js';
 
@@ -53,8 +53,9 @@ export async function findCleanBackground({ lib, theme, search, providers, usedI
   for (const q of shuffle(queriesFor(search ?? theme))) {
     log(`  Buscando "${q}"...`);
     const all = await searchAll(q, { pexelsKey, pixabayKey, providers, log });
-    const cands = shuffle(filterCandidates(all, { exclude: lib.rejectedKeys() })).filter((c) => !lib.get(c) || lib.get(c).status !== 'aprovado' || !usedInBatch.has(lib.key(c)));
-    log(`    ${all.length} resultados, ${cands.length} sem indício de texto nos metadados`);
+    const cands = shuffle(filterCandidates(all, { exclude: lib.rejectedKeys() })).filter((c) => !lib.get(c) || lib.get(c).status !== 'aprovado' || !usedInBatch.has(lib.key(c)))
+      .filter((c) => search || matchesTheme(theme, c.keywords));
+    log(`    ${all.length} resultados, ${cands.length} sem indício de texto e com o tema em destaque`);
     for (const c of cands) {
       const known = lib.get(c);
       if (known?.status === 'aprovado' && !usedInBatch.has(lib.key(c)) && !(known.usos > 0)) return known;
