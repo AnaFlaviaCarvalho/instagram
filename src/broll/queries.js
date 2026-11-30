@@ -2,8 +2,8 @@
 // traduzidos para inglês (os bancos respondem melhor em inglês).
 
 export const THEMES = {
-  carros: ['car driving night', 'car driving highway', 'luxury car road', 'car city night'],
-  motos: ['motorcycle road', 'motorcycle riding highway', 'motorbike sunset road'],
+  carros: ['sports car driving', 'luxury car driving road', 'car driving close up', 'supercar road', 'car driving highway'],
+  motos: ['motorcycle rider road', 'motorbike riding', 'motorcycle riding highway', 'biker motorcycle road'],
   estradas: ['mountain road', 'road aerial', 'highway aerial', 'empty road sunset'],
   cidades: ['city aerial', 'city skyline night', 'city traffic night', 'downtown aerial'],
   imoveis: ['modern house exterior', 'luxury apartment', 'luxury house pool', 'apartment building exterior', 'house aerial'],

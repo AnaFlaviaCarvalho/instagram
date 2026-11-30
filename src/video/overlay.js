@@ -67,6 +67,15 @@ export function wrapToWidth(text, size, maxW) {
       if (line && textWidth(cand, size) > maxW) { lines.push(line); line = w; } else line = cand;
     }
     if (line) lines.push(line);
+    // Evita palavra sozinha na última linha do parágrafo ("viúva").
+    const n = lines.length;
+    if (n >= 2 && !lines[n - 1].includes(' ')) {
+      const prev = lines[n - 2].split(' ');
+      if (prev.length > 2) {
+        const moved = `${prev.pop()} ${lines[n - 1]}`;
+        if (textWidth(moved.replace(/\u0001/g, ' '), size) <= maxW) { lines[n - 2] = prev.join(' '); lines[n - 1] = moved; }
+      }
+    }
   }
   for (let i = 0; i < lines.length; i++) lines[i] = lines[i].replace(/\u0001/g, ' ');
   const fits = lines.every((l) => textWidth(l, size) <= maxW);
