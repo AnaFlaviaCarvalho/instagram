@@ -73,4 +73,4 @@ No iPhone: app Arquivos → iCloud Drive → Reels Instagram → toque no vídeo
 npm run acervo -- --total=100     # baixa e confere até ter 100 fundos aprovados de carros de luxo e motos
 ```
 
-Os fundos ficam em `assets/videos/` (no Mac, não no Drive), com o catálogo em `assets/videos/catalogo.json`. Cada Reel usa primeiro um fundo do acervo que ainda não foi usado, então nenhum se repete até o acervo acabar. Para carros e motos, o veículo precisa estar nas palavras-chave do clipe e vistas aéreas são descartadas.
+Os fundos ficam em `assets/videos/` (no Mac, não no Drive), com o catálogo em `assets/videos/catalogo.json`. Cada Reel usa primeiro um fundo do acervo que ainda não foi usado, então nenhum se repete até o acervo acabar. Para carros e motos, o veículo precisa estar entre as 3 primeiras palavras-chave do clipe (para carros, uma marca ou termo de luxo/esportivo), e paisagens, vistas aéreas e drone são descartadas. Fundos reprovados na conferência visual vão para `config/fundos-bloqueados.json`: cada execução do acervo apaga esses e qualquer fundo fora das regras, e nunca os baixa de novo. `npm run acervo -- --so-limpar` faz só a limpeza.

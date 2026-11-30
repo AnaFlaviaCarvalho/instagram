@@ -37,7 +37,7 @@ const shuffle = (a) => a.map((x) => [Math.random(), x]).sort((p, q) => p[0] - q[
 // Procura, baixa e aprova um fundo limpo para o tema. Reaproveita vídeos já aprovados no banco local.
 export async function findCleanBackground({ lib, theme, search, providers, usedInBatch, maxDownloads = 6, pages = [1] }) {
   const keywords = search ? [search] : (THEMES[theme] ?? []);
-  const reuse = lib.approved({ keywords }).filter((i) => !usedInBatch.has(lib.key(i)) && (!theme || i.theme === theme || search));
+  const reuse = lib.approved({ keywords }).filter((i) => !usedInBatch.has(lib.key(i)) && (!theme || i.theme === theme || search) && (search || matchesTheme(theme, i.keywords)));
   const fresh = reuse.find((i) => (i.usos ?? 0) === 0);
   if (fresh) return fresh;
 

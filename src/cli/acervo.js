@@ -3,7 +3,11 @@
 // carros de luxo e motos. Os Reels de hora em hora usam primeiro os fundos
 // ainda não usados do acervo, então nenhum fundo se repete até o acervo acabar.
 //
-// Uso: node src/cli/acervo.js [--total=100] [--temas=carros,motos] [--provedor=pixabay]
+// Antes de buscar, faz uma limpeza: tira do acervo os fundos listados em
+// config/fundos-bloqueados.json e os que não passam nas regras atuais do tema.
+//
+// Uso: node src/cli/acervo.js [--total=100] [--temas=carros,motos] [--provedor=pixabay] [--so-limpar]
+import fs from 'node:fs';
 import path from 'node:path';
 import { config } from '../config.js';
 import { VideoLibrary } from '../broll/library.js';
@@ -16,7 +20,28 @@ const themes = String(flags.temas ?? 'carros,motos').split(',');
 const providers = flags.provedor ? [flags.provedor] : ['pexels', 'pixabay'];
 const lib = new VideoLibrary(path.resolve(config.root, process.env.VIDEOS_DIR ?? 'assets/videos'));
 
-const inThemes = () => lib.approved().filter((i) => themes.includes(i.theme) && matchesTheme(i.theme, `${i.keywords} ${i.query}`));
+const inThemes = () => lib.approved().filter((i) => themes.includes(i.theme) && matchesTheme(i.theme, i.keywords));
+
+// Limpeza: bloqueados pela conferência visual e fundos fora das regras do tema.
+const blockFile = path.join(config.root, 'config', 'fundos-bloqueados.json');
+const blocked = fs.existsSync(blockFile) ? JSON.parse(fs.readFileSync(blockFile, 'utf8')) : {};
+const isBlocked = (i) => (blocked[i.provider] ?? []).map(String).includes(String(i.providerId));
+let removed = 0;
+for (const i of lib.items.filter((x) => x.status === 'aprovado' && themes.includes(x.theme))) {
+  const why = isBlocked(i) ? 'reprovado na conferência visual' : (!matchesTheme(i.theme, i.keywords) ? 'veículo não aparece em destaque nas palavras-chave' : null);
+  if (!why) continue;
+  fs.rmSync(lib.pathOf(i), { force: true });
+  lib.upsert({ ...i, status: 'rejeitado', motivo: why });
+  removed++;
+  console.log(`  Removido ${lib.key(i)} (${i.theme}): ${why}`);
+}
+// Bloqueados que ainda não estão no catálogo também não serão baixados.
+for (const [provider, ids] of Object.entries(blocked)) {
+  if (!Array.isArray(ids)) continue;
+  for (const providerId of ids.map(String)) if (!lib.get({ provider, providerId })) lib.upsert({ provider, providerId, status: 'rejeitado', motivo: 'reprovado na conferência visual' });
+}
+if (removed) console.log(`Limpeza: ${removed} fundos removidos.`);
+if (flags['so-limpar']) { console.log(`Acervo: ${inThemes().length} fundos aprovados.`); process.exit(0); }
 console.log(`Acervo atual: ${inThemes().length} fundos aprovados de ${themes.join(' e ')}. Meta: ${total}.`);
 
 let misses = 0; let t = 0;

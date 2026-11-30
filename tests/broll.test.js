@@ -115,4 +115,11 @@ test('carros e motos: veículo nas palavras-chave e sem vista aérea', async () 
   assert.ok(!matchesTheme('carros', 'car, drone, highway'));
   assert.ok(matchesTheme('carros', 'sports car driving'));
   assert.ok(matchesTheme('imoveis', 'qualquer coisa'));
+  // Veículo precisa estar entre as 3 primeiras tags, e carro precisa ser de luxo/esportivo.
+  assert.ok(!matchesTheme('carros', 'road, snow, winter, car'));
+  assert.ok(!matchesTheme('carros', 'car, rearview mirror, driver'));
+  assert.ok(!matchesTheme('carros', 'sushi, conveyor, restaurant, car'));
+  assert.ok(matchesTheme('carros', 'porsche, car, vintage'));
+  assert.ok(!matchesTheme('motos', 'valley, green, hills, motorcycle'));
+  assert.ok(matchesTheme('motos', 'motocross, dirt, jump'));
 });

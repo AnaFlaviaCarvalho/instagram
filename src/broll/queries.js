@@ -2,7 +2,7 @@
 // traduzidos para inglês (os bancos respondem melhor em inglês).
 
 export const THEMES = {
-  carros: ['luxury car', 'luxury car driving', 'supercar', 'sports car driving', 'lamborghini', 'ferrari', 'porsche', 'mercedes car', 'bmw car', 'audi car', 'rolls royce', 'luxury car interior', 'convertible car driving'],
+  carros: ['luxury car', 'luxury car driving', 'sports car', 'supercar', 'porsche', 'ferrari', 'lamborghini', 'mercedes benz', 'bmw', 'car interior luxury', 'convertible car'],
   motos: ['motorcycle rider road', 'motorbike riding', 'sport motorcycle', 'superbike', 'harley davidson', 'biker motorcycle', 'motorcycle close up', 'motorcycle sunset'],
   estradas: ['mountain road', 'road aerial', 'highway aerial', 'empty road sunset'],
   cidades: ['city aerial', 'city skyline night', 'city traffic night', 'downtown aerial'],
@@ -10,17 +10,28 @@ export const THEMES = {
   paisagens: ['mountain landscape aerial', 'sea coast aerial', 'forest aerial', 'sunset clouds timelapse'],
 };
 
-// Para carros e motos, o veículo precisa estar nas palavras-chave do clipe e
-// vistas aéreas (veículos minúsculos) são evitadas.
+// Para carros e motos, o veículo precisa estar entre as 3 primeiras palavras-chave
+// do clipe (o Pixabay ordena as tags por relevância), então clipes em que o carro
+// é só um detalhe (paisagem, estrada de drone, comida...) ficam de fora. Para
+// carros, a tag precisa indicar luxo ou esportivo, não qualquer carro.
+const LANDSCAPE = 'aerial|drone|timelapse|time lapse|traffic|landscape|scenery|nature|desert|bridge|valley|field|grass|sky|clouds|beach|sea|ocean|forest|food|sushi|meat|ski|cable car|rain|raindrops';
 export const THEME_RULES = {
-  carros: { must: /\b(car|cars|supercar|sportscar|automobile|vehicle|lamborghini|ferrari|porsche|mercedes|bmw|audi|rolls|bentley|maserati|mclaren)\b/i, avoid: /\b(aerial|drone|timelapse|time lapse|traffic)\b/i },
-  motos: { must: /\b(motorcycle|motorcycles|motorbike|motorbikes|biker|bikers|moto)\b/i, avoid: /\b(aerial|drone|timelapse|time lapse|traffic)\b/i },
+  carros: {
+    must: /\b(luxury|supercar|supercars|sports ?car|sports ?cars|sportscar|convertible|roadster|lamborghini|ferrari|porsche|mercedes|benz|bmw|audi|rolls|royce|bentley|maserati|mclaren|aston|jaguar|cabriolet)\b/i,
+    avoid: new RegExp(`\\b(${LANDSCAPE})\\b`, 'i'),
+  },
+  motos: {
+    must: /\b(motorcycle|motorcycles|motorbike|motorbikes|biker|bikers|moto|motocross|superbike|harley)\b/i,
+    avoid: new RegExp(`\\b(${LANDSCAPE.replace('|field|grass', '')})\\b`, 'i'),
+  },
 };
 export function matchesTheme(theme, keywords) {
   const r = THEME_RULES[theme];
   if (!r) return true;
   const k = String(keywords ?? '');
-  return r.must.test(k) && !r.avoid.test(k);
+  const tags = k.split(',').map((t) => t.trim()).filter(Boolean);
+  const head = tags.length > 1 ? tags.slice(0, 3).join(', ') : k;
+  return r.must.test(head) && !r.avoid.test(k);
 }
 
 const PT_EN = [
