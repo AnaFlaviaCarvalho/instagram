@@ -2,8 +2,8 @@
 // traduzidos para inglês (os bancos respondem melhor em inglês).
 
 export const THEMES = {
-  carros: ['luxury car', 'luxury car driving', 'sports car', 'supercar', 'porsche', 'ferrari', 'lamborghini', 'mercedes benz', 'bmw', 'car interior luxury', 'convertible car'],
-  motos: ['motorcycle rider road', 'motorbike riding', 'sport motorcycle', 'superbike', 'harley davidson', 'biker motorcycle', 'motorcycle close up', 'motorcycle sunset'],
+  carros: ['luxury car', 'luxury car driving', 'sports car', 'sports car road', 'supercar', 'porsche', 'porsche 911', 'ferrari', 'lamborghini', 'mercedes benz', 'mercedes amg', 'bmw', 'bmw m', 'audi r8', 'bentley', 'rolls royce', 'maserati', 'car interior luxury', 'convertible car', 'luxury car night'],
+  motos: ['motorcycle rider road', 'motorbike riding', 'motorcyclist', 'sport motorcycle', 'harley davidson', 'ducati', 'custom motorcycle', 'chopper motorcycle', 'biker motorcycle', 'motorcycle close up', 'motorcycle sunset', 'motorcycle helmet rider'],
   estradas: ['mountain road', 'road aerial', 'highway aerial', 'empty road sunset'],
   cidades: ['city aerial', 'city skyline night', 'city traffic night', 'downtown aerial'],
   imoveis: ['modern house exterior', 'luxury apartment', 'luxury house pool', 'apartment building exterior', 'house aerial'],
@@ -14,7 +14,7 @@ export const THEMES = {
 // do clipe (o Pixabay ordena as tags por relevância), então clipes em que o carro
 // é só um detalhe (paisagem, estrada de drone, comida...) ficam de fora. Para
 // carros, a tag precisa indicar luxo ou esportivo, não qualquer carro.
-const LANDSCAPE = 'aerial|drone|timelapse|time lapse|traffic|landscape|scenery|nature|desert|bridge|valley|field|grass|sky|clouds|beach|sea|ocean|forest|food|sushi|meat|ski|cable car|rain|raindrops';
+const LANDSCAPE = 'aerial|drone|timelapse|time lapse|traffic|landscape|scenery|nature|desert|bridge|valley|field|grass|sky|clouds|beach|sea|ocean|forest|food|sushi|meat|ski|cable car|rain|raindrops|protest|demonstration|flag|flags|bicycle|cycling|museum|truck|village';
 export const THEME_RULES = {
   carros: {
     must: /\b(luxury|supercar|supercars|sports ?car|sports ?cars|sportscar|convertible|roadster|lamborghini|ferrari|porsche|mercedes|benz|bmw|audi|rolls|royce|bentley|maserati|mclaren|aston|jaguar|cabriolet)\b/i,
