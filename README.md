@@ -21,6 +21,7 @@ Agência de marketing digital multiagente para o Instagram profissional de uma c
 | 11. Testes e plano de validação | [tests/](tests), [docs/VALIDACAO.md](docs/VALIDACAO.md) |
 | Exemplo completo de Reel | [docs/EXEMPLO-REEL.md](docs/EXEMPLO-REEL.md) e [examples/reel-consorcio-imobiliario/](examples/reel-consorcio-imobiliario) |
 | Criar a sua própria voz | [docs/VOZ.md](docs/VOZ.md) |
+| Reels texto sobre fundo real (Pexels/Pixabay, sem texto queimado) | [docs/REELS-FUNDO-REAL.md](docs/REELS-FUNDO-REAL.md) · `npm run reel:fundo` |
 
 ## Início rápido (local, sem custo)
 

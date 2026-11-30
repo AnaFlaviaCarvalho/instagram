@@ -7,6 +7,7 @@ import path from 'node:path';
 import { config } from '../config.js';
 import { IntegrationUnavailableError } from '../core/errors.js';
 import { recordUsage } from '../core/spend.js';
+import { textHintsIn, pexelsSlugWords } from '../broll/providers.js';
 
 export const LICENSES = {
   pexels: 'Pexels License (https://www.pexels.com/license/) — uso comercial permitido, sem atribuição obrigatória',
@@ -31,7 +32,7 @@ export async function searchPexels(query, { fetchImpl = fetch } = {}) {
   await recordUsage('pexels', 'videos.search', { query }, 0);
   return (body.videos ?? []).map((v) => {
     const f = pickPexelsFile(v);
-    return f && { provider: 'pexels', url: f.link, page: v.url, author: v.user?.name, duration: v.duration, width: f.width, height: f.height, license: LICENSES.pexels };
+    return f && { provider: 'pexels', url: f.link, page: v.url, textHints: textHintsIn(pexelsSlugWords(v.url)), author: v.user?.name, duration: v.duration, width: f.width, height: f.height, license: LICENSES.pexels };
   }).filter(Boolean);
 }
 
@@ -45,7 +46,7 @@ export async function searchPixabay(query, { fetchImpl = fetch } = {}) {
   await recordUsage('pixabay', 'videos.search', { query }, 0);
   return (body.hits ?? []).map((h) => {
     const f = h.videos?.large?.url ? h.videos.large : h.videos?.medium;
-    return f?.url && { provider: 'pixabay', url: f.url, page: h.pageURL, author: h.user, duration: h.duration, width: f.width, height: f.height, license: LICENSES.pixabay };
+    return f?.url && { provider: 'pixabay', url: f.url, page: h.pageURL, textHints: textHintsIn(h.tags), author: h.user, duration: h.duration, width: f.width, height: f.height, license: LICENSES.pixabay };
   }).filter(Boolean);
 }
 
@@ -63,5 +64,6 @@ export async function findBroll(query, opts = {}) {
   if (provider === 'local') return null;
   const search = provider === 'pixabay' ? searchPixabay : searchPexels;
   const results = await search(query, opts);
-  return results[0] ?? null;
+  // Prefere clipes sem indício de texto queimado nos metadados (o modo autônomo também roda OCR).
+  return results.find((r) => !r.textHints?.length) ?? null;
 }
